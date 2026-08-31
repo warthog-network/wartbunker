@@ -12,6 +12,7 @@ import {
   signAndSubmitTransaction,
 } from '../utils/warthogClient.js';
 import { DEFAULT_NODE_URL } from '../utils/presetNodes.js';
+import ConfirmDialog from './ConfirmDialog.jsx';
 
 const SendTransactionPage = ({ wallet: propWallet, selectedNode: propSelectedNode }) => {
   const {
@@ -38,6 +39,7 @@ const SendTransactionPage = ({ wallet: propWallet, selectedNode: propSelectedNod
   const toast = useToast();
 
   const [toAddress, setToAddress] = useState('');
+  const [sendConfirm, setSendConfirm] = useState(false);
   const [amount, setAmount] = useState('0.00100000');
   const [feeInput, setFeeInput] = useState(DEFAULT_TX_FEE);
 
@@ -385,7 +387,7 @@ const SendTransactionPage = ({ wallet: propWallet, selectedNode: propSelectedNod
         </details>
 
         <button
-          onClick={handleSend}
+          onClick={() => setSendConfirm(true)}
           disabled={isLoading || !toAddress || !amount}
           className="w-full py-3.5 wallet-action-btn disabled:opacity-60 !m-0"
         >
@@ -421,6 +423,20 @@ const SendTransactionPage = ({ wallet: propWallet, selectedNode: propSelectedNod
 
       {/* Stylized Transaction Result Card */}
       {resolvedSendTab === 'wart' && result && renderTransactionCard()}
+
+      <ConfirmDialog
+        open={sendConfirm}
+        title="Confirm send WART"
+        message={`To: ${toAddress}\nAmount: ${amount} WART\nFee: ${feeInput} WART`}
+        confirmText={isLoading ? 'Sending…' : 'Confirm and send'}
+        cancelText="Cancel"
+        confirmVariant="primary"
+        onCancel={() => setSendConfirm(false)}
+        onConfirm={() => {
+          setSendConfirm(false);
+          void handleSend();
+        }}
+      />
     </section>
   );
 };

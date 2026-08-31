@@ -17,6 +17,7 @@ import { DEFAULT_NODE_URL } from '../utils/presetNodes.js';
 import { readPublicSession } from '../utils/sessionWallet.js';
 import AssetMark, { AssetTitle } from './AssetMark.jsx';
 import { ZERO_ASSET_HASH } from '../utils/assetMetadata.js';
+import ConfirmDialog from './ConfirmDialog.jsx';
 import {
   amountExceedsAvailable,
   formatBalanceBreakdown,
@@ -66,6 +67,7 @@ const DexPage = ({ selectedNode: propSelectedNode, wallet: propWallet, embedded 
   const [payAmount, setPayAmount] = useState('');
   const [limitPrice, setLimitPrice] = useState(''); // WART per 1 asset
   const [slippagePct, setSlippagePct] = useState(String(DEFAULT_MARKET_SLIPPAGE_PCT));
+  const [swapConfirm, setSwapConfirm] = useState(false);
   const [txFee, setTxFee] = useState(effectiveSuggestedFee);
   const [nonceOverride, setNonceOverride] = useState('');
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -1562,7 +1564,7 @@ const DexPage = ({ selectedNode: propSelectedNode, wallet: propWallet, embedded 
 
           <button
             type="button"
-            onClick={handleSwap}
+            onClick={() => setSwapConfirm(true)}
             disabled={swapDisabled || submitLabel === 'Select a token' || submitLabel === 'Enter an amount' || submitLabel === 'Enter limit price' || submitLabel === 'No pool price'}
             className="swap-cta-btn"
           >
@@ -1747,6 +1749,19 @@ const DexPage = ({ selectedNode: propSelectedNode, wallet: propWallet, embedded 
           </div>
         </div>
       )}
+      <ConfirmDialog
+        open={swapConfirm}
+        title="Confirm swap"
+        message={`Token: ${selectedAsset?.symbol || '—'}\nAmount: ${payAmount || '—'} ${payingWart ? 'WART' : selectedAsset?.symbol || ''}\nFee: ${txFee} WART\nMode: ${orderMode}`}
+        confirmText="Confirm and send"
+        cancelText="Cancel"
+        confirmVariant="primary"
+        onCancel={() => setSwapConfirm(false)}
+        onConfirm={() => {
+          setSwapConfirm(false);
+          void handleSwap();
+        }}
+      />
     </div>
   );
 };

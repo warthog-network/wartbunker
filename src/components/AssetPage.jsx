@@ -34,12 +34,12 @@ function metadataFormUrl(hash) {
   return METADATA_BASE;
 }
 
-const AssetCardWithChart = ({ asset, isCompact, selectedNode, onCopyHash, chartPriority = false }) => {
+export const AssetCardWithChart = ({ asset, isCompact, selectedNode, onCopyHash, chartPriority = false, chartOnly = false }) => {
 
   const { wallet, watchedAssets, addWatchedAsset } = useWallet();
   const toast = useToast();
   const chartSectionRef = useRef(null);
-  const [chartVisible, setChartVisible] = useState(chartPriority);
+  const [chartVisible, setChartVisible] = useState(chartPriority || chartOnly);
   const [chartLoading, setChartLoading] = useState(false);
   const [chartPoints, setChartPoints] = useState([]);
   const [chartError, setChartError] = useState(null);
@@ -74,7 +74,7 @@ const AssetCardWithChart = ({ asset, isCompact, selectedNode, onCopyHash, chartP
   }, [asset?.hash]);
 
   useEffect(() => {
-    if (chartPriority) {
+    if (chartPriority || chartOnly) {
       setChartVisible(true);
       return undefined;
     }
@@ -94,7 +94,7 @@ const AssetCardWithChart = ({ asset, isCompact, selectedNode, onCopyHash, chartP
 
     observer.observe(el);
     return () => observer.disconnect();
-  }, [chartPriority, asset?.hash]);
+  }, [chartPriority, chartOnly, asset?.hash]);
 
   useEffect(() => {
     const hash = normalizeChartAssetHash(asset?.hash || '');
@@ -203,7 +203,8 @@ const AssetCardWithChart = ({ asset, isCompact, selectedNode, onCopyHash, chartP
   if (!asset) return null;
 
   return (
-    <div className="w-full bg-zinc-950 border border-zinc-700 rounded-2xl overflow-hidden">
+    <div className={`w-full overflow-hidden ${chartOnly ? '' : 'bg-zinc-950 border border-zinc-700 rounded-2xl'}`}>
+      {!chartOnly && (
       <div className={isCompact ? 'p-4' : 'p-5'}>
         <div className="flex items-start justify-between mb-4">
           <div className="flex items-center gap-3">
@@ -321,8 +322,9 @@ const AssetCardWithChart = ({ asset, isCompact, selectedNode, onCopyHash, chartP
           </div>
         </div>
       </div>
+      )}
 
-      <div ref={chartSectionRef} className="border-t border-zinc-700 bg-zinc-900/40">
+      <div ref={chartSectionRef} className={`${chartOnly ? 'rounded-xl border border-zinc-800' : 'border-t border-zinc-700'} bg-zinc-900/40`}>
         <div className="px-4 pt-3 flex items-start justify-between gap-2">
           <span className="text-xs font-medium uppercase tracking-wider text-violet-400/90 pt-0.5">
             Price chart

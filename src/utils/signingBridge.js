@@ -70,40 +70,10 @@ export async function getSigningStatus() {
   return callWorker('status');
 }
 
+/** Explicit user export only (Show key / download). Do not use for signing. */
 export async function exportWalletFromWorker() {
   const result = await callWorker('exportWallet');
   return result.wallet;
-}
-
-async function buildTransactionOnMainThread(ctxSnapshot, buildSpec) {
-  const wallet = await exportWalletFromWorker();
-  const { accountFromKnownKeys } = await import('./warthogAccount.js');
-  const { ensureWorkerCrypto } = await import('./ensureBuffer.js');
-  const { executeBuildSpec } = await import('./txBuildHandlers.js');
-
-  await ensureWorkerCrypto();
-  const { TransactionContext, RoundedFee, NonceId } = await import('warthog-js');
-
-  const fee = RoundedFee.fromE8(BigInt(ctxSnapshot.feeE8), true);
-  if (!fee) {
-    throw new Error('Invalid fee from node');
-  }
-  const nonce = NonceId.fromNumber(Number(ctxSnapshot.nonceId));
-  if (!nonce) {
-    throw new Error('Invalid nonce');
-  }
-
-  const ctx = new TransactionContext(
-    {
-      pinHash: String(ctxSnapshot.pinHash).replace(/^0x/i, ''),
-      pinHeight: Number(ctxSnapshot.pinHeight),
-    },
-    fee,
-    nonce,
-  );
-
-  const account = await accountFromKnownKeys(wallet.privateKey, wallet.publicKey, wallet.address);
-  return executeBuildSpec(ctx, account, buildSpec);
 }
 
 export async function buildTransactionInWorker(ctxSnapshot, buildSpec) {
@@ -111,10 +81,40 @@ export async function buildTransactionInWorker(ctxSnapshot, buildSpec) {
   if (!status.unlocked) {
     throw new Error('Wallet is locked — unlock to sign transactions');
   }
-
-  // warthog-js crypto (ethers sha256, etc.) is unreliable inside web workers;
-  // build and sign on the main thread using keys exported from the worker vault.
-  return buildTransactionOnMainThread(ctxSnapshot, buildSpec);
+  try {
+    const result = await callWorker('buildTx', { ctxSnapshot, buildSpec });
+    return result.built;
+  } catch (err) {
+    const msg = err?.message || String(err);
+    if (!/import|Unknown signing worker action|not defined/i.test(msg)) {
+      throw err;
+    }
+    // Fallback: sign on this turn only, then drop the local copy.
+    const wallet = await exportWalletFromWorker();
+    try {
+      const { accountFromKnownKeys } = await import('./warthogAccount.js');
+      const { ensureWorkerCrypto } = await import('./ensureBuffer.js');
+      const { executeBuildSpec } = await import('./txBuildHandlers.js');
+      await ensureWorkerCrypto();
+      const { TransactionContext, RoundedFee, NonceId } = await import('warthog-js');
+      const fee = RoundedFee.fromE8(BigInt(ctxSnapshot.feeE8), true);
+      if (!fee) throw new Error('Invalid fee from node');
+      const nonce = NonceId.fromNumber(Number(ctxSnapshot.nonceId));
+      if (!nonce) throw new Error('Invalid nonce');
+      const ctx = new TransactionContext(
+        {
+          pinHash: String(ctxSnapshot.pinHash).replace(/^0x/i, ''),
+          pinHeight: Number(ctxSnapshot.pinHeight),
+        },
+        fee,
+        nonce,
+      );
+      const account = await accountFromKnownKeys(wallet.privateKey, wallet.publicKey, wallet.address);
+      return executeBuildSpec(ctx, account, buildSpec);
+    } finally {
+      if (wallet) wallet.privateKey = '';
+    }
+  }
 }
 
 export async function signMessageInWorker(message) {
@@ -122,13 +122,8 @@ export async function signMessageInWorker(message) {
   if (!status.unlocked) {
     throw new Error('Wallet is locked — unlock to sign messages');
   }
-
-  const wallet = await exportWalletFromWorker();
-  const { ensureBuffer } = await import('./ensureBuffer.js');
-  await ensureBuffer();
-  const { ethers } = await import('ethers');
-  const key = wallet.privateKey.startsWith('0x') ? wallet.privateKey : `0x${wallet.privateKey}`;
-  return new ethers.Wallet(key).signMessage(message);
+  const result = await callWorker('signMessage', { message });
+  return result.signature;
 }
 
 /** SHA-256 + signature65 (r‖s‖recid). Used by the asset-metadata form. */
@@ -137,21 +132,7 @@ export async function signWarthogBytesInWorker(message) {
   if (!status.unlocked) {
     throw new Error('Wallet is locked — unlock in WartBunker to sign');
   }
-
-  const wallet = await exportWalletFromWorker();
-  const { ethers } = await import('ethers');
-  const priv = wallet.privateKey.startsWith('0x') ? wallet.privateKey : `0x${wallet.privateKey}`;
-  const signingKey = new ethers.SigningKey(priv);
-  const digest = ethers.sha256(ethers.toUtf8Bytes(String(message ?? '')));
-  const sig = signingKey.sign(digest);
-  const r = sig.r.slice(2).padStart(64, '0');
-  const s = sig.s.slice(2).padStart(64, '0');
-  const yParity = sig.yParity ?? (typeof sig.v === 'number' ? sig.v % 2 : 0);
-  const recid = Number(yParity).toString(16).padStart(2, '0');
-  return {
-    signature: `${r}${s}${recid}`.toLowerCase(),
-    address: wallet.address,
-  };
+  return callWorker('signBytes', { message });
 }
 
 export function terminateSigningWorker() {

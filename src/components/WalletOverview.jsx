@@ -10,6 +10,7 @@ import BalanceCardAccess from './BalanceCardAccess';
 import DexPage from './DexPage';
 import { isValidAssetHash } from '../utils/warthogFormat';
 import AssetMark, { AssetTitle } from './AssetMark.jsx';
+import { AssetCardWithChart } from './AssetPage.jsx';
 import { createWarthogApi, getNodeData } from '../utils/warthogClient.js';
 import {
   bumpNonceAfterSuccess,
@@ -87,6 +88,13 @@ const WalletOverview = ({ onLogout }) => {
   const [cancelSpeedUp, setCancelSpeedUp] = useState(false);
   const [showAddressQr, setShowAddressQr] = useState(false);
   const [homeTradeExpanded, setHomeTradeExpanded] = useState(true);
+  const [showOverviewCharts, setShowOverviewCharts] = useState(() => {
+    try {
+      return localStorage.getItem('warthogShowOverviewCharts') === '1';
+    } catch {
+      return false;
+    }
+  });
 
   const hasPositiveBalance = (balanceInfo) => {
     if (!balanceInfo) return false;
@@ -594,11 +602,34 @@ const WalletOverview = ({ onLogout }) => {
                 </span>
               )}
             </div>
-            {orderedAssets.length > 1 && (
-              <span className="text-[10px] text-zinc-500 hidden sm:inline flex-shrink-0">
-                Press and hold to reorder
-              </span>
-            )}
+            <div className="flex items-center gap-2 flex-shrink-0">
+              <button
+                type="button"
+                className={`compact-btn !mx-0 !my-0 !px-3 !py-1 ${
+                  showOverviewCharts ? 'compact-btn--active' : ''
+                }`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setShowOverviewCharts((v) => {
+                    const next = !v;
+                    try {
+                      localStorage.setItem('warthogShowOverviewCharts', next ? '1' : '0');
+                    } catch {
+                      /* ignore */
+                    }
+                    return next;
+                  });
+                }}
+              >
+                Charts
+              </button>
+              {orderedAssets.length > 1 && (
+                <span className="text-[10px] text-zinc-500 hidden sm:inline">
+                  Press and hold to reorder
+                </span>
+              )}
+            </div>
           </summary>
 
           <div className="px-2.5 py-3 sm:px-3 sm:py-3.5">
@@ -728,6 +759,15 @@ const WalletOverview = ({ onLogout }) => {
                         </button>
                       </div>
                     </div>
+                    {showOverviewCharts ? (
+                      <AssetCardWithChart
+                        asset={asset}
+                        chartOnly
+                        chartPriority
+                        selectedNode={selectedNode}
+                        onCopyHash={copyToClipboard}
+                      />
+                    ) : null}
                   </div>
                 ))}
               </div>

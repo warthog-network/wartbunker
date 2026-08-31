@@ -20,6 +20,7 @@ import {
 } from '../utils/passkeyWallet.js';
 import { paintPasskeyWaiting, clearPasskeyWaiting } from '../utils/passkeyUi.js';
 import { startMetadataSessionBridge } from '../utils/metadataSessionBridge.js';
+import ConfirmDialog from './ConfirmDialog.jsx';
 
 const WalletContent = () => {
   const {
@@ -78,7 +79,26 @@ const WalletContent = () => {
     });
   }, [currentWalletName, showUnlockPrompt, isSessionLocked]);
 
+  const [metadataSign, setMetadataSign] = useState(null);
+
   useEffect(() => startMetadataSessionBridge(), []);
+
+  useEffect(() => {
+    const onConfirm = (event) => {
+      const { message, done } = event.detail || {};
+      if (typeof done !== 'function') return;
+      event.detail.taken = true;
+      setMetadataSign({
+        message: String(message || ''),
+        done: (ok) => {
+          setMetadataSign(null);
+          done(ok);
+        },
+      });
+    };
+    window.addEventListener('wart-metadata-confirm', onConfirm);
+    return () => window.removeEventListener('wart-metadata-confirm', onConfirm);
+  }, []);
 
   useEffect(() => {
     registerAutoLockCallback?.(({ hasSavedWallet }) => {
@@ -551,6 +571,21 @@ const WalletContent = () => {
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(metadataSign)}
+        title="Sign metadata request?"
+        message={
+          metadataSign
+            ? `The metadata host wants a signature from this wallet.\n\n${metadataSign.message.slice(0, 400)}`
+            : ''
+        }
+        confirmText="Sign"
+        cancelText="Decline"
+        confirmVariant="primary"
+        onConfirm={() => metadataSign?.done(true)}
+        onCancel={() => metadataSign?.done(false)}
+      />
     </div>
   );
 };

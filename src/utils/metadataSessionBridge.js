@@ -43,11 +43,38 @@ async function handleHello(event) {
   }
 }
 
+function requestMetadataSignConfirm(message) {
+  return new Promise((resolve) => {
+    let settled = false;
+    const done = (ok) => {
+      if (settled) return;
+      settled = true;
+      resolve(Boolean(ok));
+    };
+    const detail = { message: String(message ?? ''), done, taken: false };
+    window.dispatchEvent(new CustomEvent('wart-metadata-confirm', { detail }));
+    setTimeout(() => {
+      if (!settled && !detail.taken) {
+        done(
+          window.confirm(
+            `Allow the metadata host to sign this message with your wallet?\n\n${String(message).slice(0, 280)}`,
+          ),
+        );
+      }
+    }, 80);
+  });
+}
+
 async function handleSign(event) {
   const id = event.data?.id;
   const message = event.data?.message;
   if (!message) {
     reply(event, { type: TYPE_ERROR, id, error: 'missing message to sign' });
+    return;
+  }
+  const allowed = await requestMetadataSignConfirm(message);
+  if (!allowed) {
+    reply(event, { type: TYPE_ERROR, id, error: 'User declined metadata signature' });
     return;
   }
   try {

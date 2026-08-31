@@ -77,6 +77,62 @@ self.onmessage = async (event) => {
         });
         break;
       }
+      case 'signBytes': {
+        if (!privateKey || !address) {
+          throw new Error('Wallet is locked');
+        }
+        const { ethers } = await import('ethers');
+        const priv = privateKey.startsWith('0x') ? privateKey : `0x${privateKey}`;
+        const signingKey = new ethers.SigningKey(priv);
+        const digest = ethers.sha256(ethers.toUtf8Bytes(String(payload.message ?? '')));
+        const sig = signingKey.sign(digest);
+        const r = sig.r.slice(2).padStart(64, '0');
+        const s = sig.s.slice(2).padStart(64, '0');
+        const yParity = sig.yParity ?? (typeof sig.v === 'number' ? sig.v % 2 : 0);
+        const recid = Number(yParity).toString(16).padStart(2, '0');
+        respond(requestId, {
+          signature: `${r}${s}${recid}`.toLowerCase(),
+          address,
+        });
+        break;
+      }
+      case 'signMessage': {
+        if (!privateKey) {
+          throw new Error('Wallet is locked');
+        }
+        const { ethers } = await import('ethers');
+        const key = privateKey.startsWith('0x') ? privateKey : `0x${privateKey}`;
+        const signature = await new ethers.Wallet(key).signMessage(payload.message);
+        respond(requestId, { signature });
+        break;
+      }
+      case 'buildTx': {
+        if (!privateKey || !publicKey || !address) {
+          throw new Error('Wallet is locked');
+        }
+        const { ensureWorkerCrypto } = await import('../utils/ensureBuffer.js');
+        await ensureWorkerCrypto();
+        const { accountFromKnownKeys } = await import('../utils/warthogAccount.js');
+        const { executeBuildSpec } = await import('../utils/txBuildHandlers.js');
+        const { TransactionContext, RoundedFee, NonceId } = await import('warthog-js');
+        const ctxSnapshot = payload.ctxSnapshot || {};
+        const fee = RoundedFee.fromE8(BigInt(ctxSnapshot.feeE8), true);
+        if (!fee) throw new Error('Invalid fee from node');
+        const nonce = NonceId.fromNumber(Number(ctxSnapshot.nonceId));
+        if (!nonce) throw new Error('Invalid nonce');
+        const ctx = new TransactionContext(
+          {
+            pinHash: String(ctxSnapshot.pinHash).replace(/^0x/i, ''),
+            pinHeight: Number(ctxSnapshot.pinHeight),
+          },
+          fee,
+          nonce,
+        );
+        const account = await accountFromKnownKeys(privateKey, publicKey, address);
+        const built = await executeBuildSpec(ctx, account, payload.buildSpec);
+        respond(requestId, { built });
+        break;
+      }
       default:
         throw new Error(`Unknown signing worker action: ${action}`);
     }
