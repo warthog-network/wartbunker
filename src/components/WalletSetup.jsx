@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useWallet } from './WalletContext';
 import { useToast } from './Toast';
-import { encryptWallet, decryptWallet, downloadWallet } from '../utils/warthogWalletUtils';
+import { encryptWallet, decryptWallet, downloadWallet, normalizeDecryptedWallet } from '../utils/warthogWalletUtils';
 import WarthogBrandHeader from './WarthogBrandHeader.jsx';
 
 function getSavedWallets() {
@@ -194,10 +194,20 @@ const WalletSetup = () => {
         reader.onload = async (e) => {
           try {
             const decrypted = decryptWallet(e.target.result, password);
-            await activateWalletSession(decrypted, null);
-            setCurrentTab('overview');
-            setShowModal(false);
-            toast.success('Wallet loaded successfully');
+            const normalized = await normalizeDecryptedWallet(decrypted);
+            const base = String(uploadedFile.name || '')
+              .replace(/\.[^.]+$/, '')
+              .replace(/^warthog_wallet[_-]*/i, '')
+              .trim();
+            setWalletData(normalized);
+            setShowModal(true);
+            setSaveWalletConsent(false);
+            setConsentToClose(false);
+            setWalletName(base);
+            setPassword('');
+            setConfirmPassword('');
+            setDownloadPassword('');
+            setError(null);
           } catch (err) {
             setError('Failed to load wallet: ' + err.message);
           } finally {

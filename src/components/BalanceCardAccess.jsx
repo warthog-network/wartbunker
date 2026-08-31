@@ -49,6 +49,15 @@ function listSavedWalletEntries() {
   }
 }
 
+function nameFromWalletFile(file) {
+  const base = String(file?.name || '')
+    .replace(/\.[^.]+$/, '')
+    .trim();
+  if (!base) return '';
+  const stripped = base.replace(/^warthog_wallet[_-]*/i, '').trim();
+  return stripped;
+}
+
 function PasswordField({
   id,
   label,
@@ -343,8 +352,11 @@ const BalanceCardAccess = () => {
     reader.onload = async (e) => {
       try {
         const decrypted = decryptWallet(e.target.result, password);
-        await finishSession(decrypted, null);
-        toast.success('Wallet loaded');
+        const normalized = await normalizeDecryptedWallet(decrypted);
+        const suggested = nameFromWalletFile(uploadedFile);
+        resetSecureFormFields();
+        if (suggested) setWalletName(suggested);
+        openSecureWizard(normalized, 'restore');
       } catch (err) {
         setError('Failed to load wallet: ' + err.message);
       } finally {
@@ -570,7 +582,7 @@ const BalanceCardAccess = () => {
     have: 'How do you want to restore access?',
     derive: 'Enter the 12 or 24 word phrase for this wallet.',
     import: 'Paste the 64-character private key.',
-    load: 'Open an encrypted warthog_wallet.txt file.',
+    load: 'Open an encrypted warthog_wallet.txt file, then name it to save in this browser.',
   }[path] || '';
 
   const showBack = path !== 'hub';
