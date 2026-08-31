@@ -88,13 +88,54 @@ const WalletOverview = ({ onLogout }) => {
   const [cancelSpeedUp, setCancelSpeedUp] = useState(false);
   const [showAddressQr, setShowAddressQr] = useState(false);
   const [homeTradeExpanded, setHomeTradeExpanded] = useState(true);
-  const [showOverviewCharts, setShowOverviewCharts] = useState(() => {
+  const [openAssetCharts, setOpenAssetCharts] = useState(() => {
     try {
-      return localStorage.getItem('warthogShowOverviewCharts') === '1';
+      const raw = localStorage.getItem('warthogAssetCharts');
+      const arr = raw ? JSON.parse(raw) : [];
+      return new Set(Array.isArray(arr) ? arr.map(String) : []);
     } catch {
-      return false;
+      return new Set();
     }
   });
+
+  const persistAssetCharts = (next) => {
+    try {
+      localStorage.setItem('warthogAssetCharts', JSON.stringify([...next]));
+    } catch {
+      /* ignore */
+    }
+  };
+
+  const chartKey = (hash) => String(hash || '').replace(/^0x/i, '').toLowerCase();
+
+  const toggleAssetChart = (hash) => {
+    const key = chartKey(hash);
+    if (!key) return;
+    setOpenAssetCharts((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      persistAssetCharts(next);
+      return next;
+    });
+  };
+
+  const listedChartKeys = orderedAssets.map((a) => chartKey(a.hash)).filter(Boolean);
+  const anyAssetChartsOpen = listedChartKeys.some((k) => openAssetCharts.has(k));
+  const toggleAllAssetCharts = (event) => {
+    event?.preventDefault?.();
+    event?.stopPropagation?.();
+    setOpenAssetCharts((prev) => {
+      const next = new Set(prev);
+      if (listedChartKeys.some((k) => next.has(k))) {
+        listedChartKeys.forEach((k) => next.delete(k));
+      } else {
+        listedChartKeys.forEach((k) => next.add(k));
+      }
+      persistAssetCharts(next);
+      return next;
+    });
+  };
 
   const hasPositiveBalance = (balanceInfo) => {
     if (!balanceInfo) return false;
@@ -602,28 +643,18 @@ const WalletOverview = ({ onLogout }) => {
                 </span>
               )}
             </div>
-            <div className="flex items-center gap-2 flex-shrink-0">
-              <button
-                type="button"
-                className={`compact-btn !mx-0 !my-0 !px-3 !py-1 ${
-                  showOverviewCharts ? 'compact-btn--active' : ''
-                }`}
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  setShowOverviewCharts((v) => {
-                    const next = !v;
-                    try {
-                      localStorage.setItem('warthogShowOverviewCharts', next ? '1' : '0');
-                    } catch {
-                      /* ignore */
-                    }
-                    return next;
-                  });
-                }}
-              >
-                Charts
-              </button>
+            <div className="flex items-center gap-2 flex-shrink-0" onClick={(e) => e.stopPropagation()}>
+              {orderedAssets.length > 0 && (
+                <button
+                  type="button"
+                  className={`compact-btn !mx-0 !my-0 !px-3 !py-1 whitespace-nowrap ${
+                    anyAssetChartsOpen ? 'compact-btn--active' : ''
+                  }`}
+                  onClick={toggleAllAssetCharts}
+                >
+                  Charts
+                </button>
+              )}
               {orderedAssets.length > 1 && (
                 <span className="text-[10px] text-zinc-500 hidden sm:inline">
                   Press and hold to reorder
@@ -664,7 +695,7 @@ const WalletOverview = ({ onLogout }) => {
                       setDragAssetIndex(null);
                       setDropAssetIndex(null);
                     }}
-                    className={`flex flex-col gap-2 sm:flex-row sm:justify-between sm:items-center sm:gap-3 p-3 rounded-xl bg-zinc-900/60 border transition-colors group/asset min-w-0 overflow-hidden ${
+                    className={`flex flex-col gap-2 p-3 rounded-xl bg-zinc-900/60 border transition-colors group/asset min-w-0 overflow-hidden ${
                       dragAssetIndex === index
                         ? 'opacity-50 border-violet-500/50'
                         : dropAssetIndex === index
@@ -672,6 +703,7 @@ const WalletOverview = ({ onLogout }) => {
                           : 'border-zinc-800 hover:border-zinc-700'
                     }`}
                   >
+                    <div className="flex flex-col gap-2 sm:flex-row sm:justify-between sm:items-center sm:gap-3 min-w-0 w-full">
                     <div className="flex items-center gap-3 min-w-0 w-full sm:flex-1">
                       {orderedAssets.length > 1 && (
                         <button
@@ -750,6 +782,17 @@ const WalletOverview = ({ onLogout }) => {
                           </button>
                         )}
                         <button
+                          type="button"
+                          onClick={() => toggleAssetChart(asset.hash)}
+                          className={`compact-btn hover:!text-[#E79300] !mx-0 !my-0 !px-3 !py-1 whitespace-nowrap ${
+                            openAssetCharts.has(chartKey(asset.hash))
+                              ? 'compact-btn--active'
+                              : ''
+                          }`}
+                        >
+                          Chart
+                        </button>
+                        <button
                           onClick={() => removeWatchedAsset(asset.hash)}
                           onMouseDown={(e) => e.stopPropagation()}
                           className="remove-token-btn flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-lg text-sm leading-none transition-all"
@@ -759,7 +802,8 @@ const WalletOverview = ({ onLogout }) => {
                         </button>
                       </div>
                     </div>
-                    {showOverviewCharts ? (
+                    </div>
+                    {openAssetCharts.has(chartKey(asset.hash)) ? (
                       <AssetCardWithChart
                         asset={asset}
                         chartOnly

@@ -34,12 +34,22 @@ function metadataFormUrl(hash) {
   return METADATA_BASE;
 }
 
-export const AssetCardWithChart = ({ asset, isCompact, selectedNode, onCopyHash, chartPriority = false, chartOnly = false }) => {
+export const AssetCardWithChart = ({
+  asset,
+  isCompact,
+  selectedNode,
+  onCopyHash,
+  chartPriority = false,
+  chartOnly = false,
+  chartOpen: chartOpenProp,
+  onToggleChart,
+}) => {
 
   const { wallet, watchedAssets, addWatchedAsset } = useWallet();
   const toast = useToast();
   const chartSectionRef = useRef(null);
-  const [chartVisible, setChartVisible] = useState(chartPriority || chartOnly);
+  const [internalShowChart, setInternalShowChart] = useState(Boolean(chartPriority || chartOnly));
+  const [chartVisible, setChartVisible] = useState(Boolean(chartPriority || chartOnly));
   const [chartLoading, setChartLoading] = useState(false);
   const [chartPoints, setChartPoints] = useState([]);
   const [chartError, setChartError] = useState(null);
@@ -73,28 +83,35 @@ export const AssetCardWithChart = ({ asset, isCompact, selectedNode, onCopyHash,
     setChartFallbackNote(null);
   }, [asset?.hash]);
 
+  const chartControlled = typeof onToggleChart === 'function';
+  const showChart = chartOnly || (chartControlled ? Boolean(chartOpenProp) : internalShowChart);
+
   useEffect(() => {
-    if (chartPriority || chartOnly) {
+    if (chartOnly || chartPriority) {
       setChartVisible(true);
-      return undefined;
+      if (!chartControlled) setInternalShowChart(true);
+      return;
     }
+    if (chartControlled) {
+      if (chartOpenProp) setChartVisible(true);
+      return;
+    }
+    setInternalShowChart(false);
+    setChartVisible(false);
+  }, [chartPriority, chartOnly, asset?.hash, chartControlled, chartOpenProp]);
 
-    const el = chartSectionRef.current;
-    if (!el) return undefined;
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setChartVisible(true);
-          observer.disconnect();
-        }
-      },
-      { rootMargin: '100px' },
-    );
-
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [chartPriority, chartOnly, asset?.hash]);
+  const toggleChart = () => {
+    if (chartControlled) {
+      if (!chartOpenProp) setChartVisible(true);
+      onToggleChart();
+      return;
+    }
+    setInternalShowChart((open) => {
+      const next = !open;
+      if (next) setChartVisible(true);
+      return next;
+    });
+  };
 
   useEffect(() => {
     const hash = normalizeChartAssetHash(asset?.hash || '');
@@ -319,12 +336,22 @@ export const AssetCardWithChart = ({ asset, isCompact, selectedNode, onCopyHash,
             >
               Copy Full Hash
             </button>
+            <button
+              type="button"
+              onClick={toggleChart}
+              className={`compact-btn hover:!text-violet-200 ${
+                showChart ? 'compact-btn--active text-violet-200' : 'text-violet-300'
+              }`}
+            >
+              {showChart ? 'Hide chart' : 'Chart'}
+            </button>
           </div>
         </div>
       </div>
       )}
 
-      <div ref={chartSectionRef} className={`${chartOnly ? 'rounded-xl border border-zinc-800' : 'border-t border-zinc-700'} bg-zinc-900/40`}>
+      {showChart ? (
+      <div ref={chartSectionRef} className={`w-full min-w-0 ${chartOnly ? 'rounded-xl border border-zinc-800' : 'border-t border-zinc-700'} bg-zinc-900/40`}>
         <div className="px-4 pt-3 flex items-start justify-between gap-2">
           <span className="text-xs font-medium uppercase tracking-wider text-violet-400/90 pt-0.5">
             Price chart
@@ -363,7 +390,7 @@ export const AssetCardWithChart = ({ asset, isCompact, selectedNode, onCopyHash,
           <p className="px-4 pb-1 text-xs text-amber-400/90">{chartFallbackNote}</p>
         )}
         {!chartVisible ? (
-          <div className="p-6 text-center text-xs text-zinc-500">Scroll into view to load chart…</div>
+          <div className="p-6 text-center text-xs text-zinc-500">Loading chart…</div>
         ) : (
           <AssetPriceChart
             points={chartPoints}
@@ -379,6 +406,7 @@ export const AssetCardWithChart = ({ asset, isCompact, selectedNode, onCopyHash,
           />
         )}
       </div>
+      ) : null}
     </div>
   );
 };
@@ -407,6 +435,19 @@ const AssetPage = ({ selectedNode: propSelectedNode, wallet: propWallet }) => {
   const [loading, setLoading] = useState({});
   const [activeTab, setActiveTab] = useState('search');
   const [searchLookupMode, setSearchLookupMode] = useState('name');
+  const [searchCharts, setSearchCharts] = useState(() => new Set());
+
+  const searchChartKey = (hash) => String(hash || '').replace(/^0x/i, '').toLowerCase();
+  const toggleSearchChart = (hash) => {
+    const key = searchChartKey(hash);
+    if (!key) return;
+    setSearchCharts((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
 
   // ==================== SMART NONCE HANDLING ====================
   const getSmartNonce = () => {
@@ -865,13 +906,34 @@ const AssetPage = ({ selectedNode: propSelectedNode, wallet: propWallet }) => {
 
           {searchLookupMode !== 'lookup' && results.assetComplete && results.assetComplete.code === 0 && results.assetComplete.data?.matches?.length > 0 && (
             <div className="space-y-3 w-full">
-              <div className="text-sm text-zinc-400 px-1">
-                Found <span className="font-semibold text-white">{results.assetComplete.data.matches.length}</span> match{results.assetComplete.data.matches.length !== 1 ? 'es' : ''}
-                {results.assetComplete.data.namePrefix
-                  ? ` for “${results.assetComplete.data.namePrefix}”`
-                  : results.assetComplete.data.hashPrefix
-                    ? ` with hash prefix “${results.assetComplete.data.hashPrefix}”`
-                    : ' (all assets)'}
+              <div className="flex items-center justify-between gap-2 px-1">
+                <div className="text-sm text-zinc-400 min-w-0">
+                  Found <span className="font-semibold text-white">{results.assetComplete.data.matches.length}</span> match{results.assetComplete.data.matches.length !== 1 ? 'es' : ''}
+                  {results.assetComplete.data.namePrefix
+                    ? ` for “${results.assetComplete.data.namePrefix}”`
+                    : results.assetComplete.data.hashPrefix
+                      ? ` with hash prefix “${results.assetComplete.data.hashPrefix}”`
+                      : ' (all assets)'}
+                </div>
+                <button
+                  type="button"
+                  className={`compact-btn !mx-0 !my-0 !px-3 !py-1 flex-shrink-0 ${
+                    results.assetComplete.data.matches.some((a) => searchCharts.has(searchChartKey(a.hash)))
+                      ? 'compact-btn--active'
+                      : ''
+                  }`}
+                  onClick={() => {
+                    const keys = results.assetComplete.data.matches
+                      .map((a) => searchChartKey(a.hash))
+                      .filter(Boolean);
+                    setSearchCharts((prev) => {
+                      const anyOpen = keys.some((k) => prev.has(k));
+                      return anyOpen ? new Set() : new Set(keys);
+                    });
+                  }}
+                >
+                  Charts
+                </button>
               </div>
               {results.assetComplete.data.matches.map((asset) => (
                 <AssetCardWithChart
@@ -880,6 +942,8 @@ const AssetPage = ({ selectedNode: propSelectedNode, wallet: propWallet }) => {
                   isCompact
                   selectedNode={selectedNode}
                   onCopyHash={copyToClipboard}
+                  chartOpen={searchCharts.has(searchChartKey(asset.hash))}
+                  onToggleChart={() => toggleSearchChart(asset.hash)}
                 />
               ))}
             </div>
