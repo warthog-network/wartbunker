@@ -87,10 +87,10 @@ export default function SpendableBalanceDisplay({
   if (layout === 'row') {
     // Compact list-row style (wallet asset list): primary free amount + optional locked line under it
     return (
-      <div className={`font-mono text-xs sm:text-sm text-white tabular-nums ${className}`}>
-        <div className="truncate">
-          <FormattedNumber value={free} variant="balance" className={primaryClassName} />
-          {unit ? <span className={`text-[10px] text-zinc-400 ml-1 font-sans ${unitClassName}`}>{unit}</span> : null}
+      <div className={`font-mono text-xs sm:text-sm text-white tabular-nums min-w-0 max-w-full ${className}`}>
+        <div className="flex flex-wrap items-baseline justify-end gap-x-1 min-w-0 max-w-full">
+          <FormattedNumber value={free} variant="balance" className={`break-all min-w-0 ${primaryClassName || ''}`.trim()} />
+          {unit ? <span className={`text-[10px] text-zinc-400 font-sans shrink-0 ${unitClassName}`}>{unit}</span> : null}
         </div>
         {showLocked && (
           <div className="mt-0.5 flex flex-wrap justify-start sm:justify-end gap-x-2 gap-y-0.5 text-[10px] text-zinc-500 font-sans normal-nums">

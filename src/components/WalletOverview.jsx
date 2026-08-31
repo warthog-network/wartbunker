@@ -703,8 +703,8 @@ const WalletOverview = ({ onLogout }) => {
                           : 'border-zinc-800 hover:border-zinc-700'
                     }`}
                   >
-                    <div className="flex flex-col gap-2 sm:flex-row sm:justify-between sm:items-center sm:gap-3 min-w-0 w-full">
-                    <div className="flex items-center gap-3 min-w-0 w-full sm:flex-1">
+                    <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 min-w-0 w-full">
+                    <div className="flex items-center gap-3 min-w-0 flex-1 basis-[10.5rem]">
                       {orderedAssets.length > 1 && (
                         <button
                           type="button"
@@ -741,9 +741,8 @@ const WalletOverview = ({ onLogout }) => {
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between gap-2 min-w-0 w-full sm:w-auto sm:flex-shrink-0 sm:max-w-[60%]">
-                      <div
-                        className="min-w-0 flex-1 text-left sm:text-right"
+                    <div
+                        className="min-w-0 flex-1 basis-[8.5rem] text-right"
                         title={
                           asset.hasLocked || (parseFloat(asset.locked || '0') > 0)
                             ? `Available ${formatBalance(asset.available ?? asset.balance)} · Locked ${formatBalance(asset.locked)} · Total ${formatBalance(asset.balance)} ${asset.name}`
@@ -759,7 +758,8 @@ const WalletOverview = ({ onLogout }) => {
                           unitClassName="text-zinc-400"
                         />
                       </div>
-                      <div className="flex items-center gap-2 flex-shrink-0">
+                    </div>
+                    <div className="flex items-center gap-2 flex-wrap">
                         {isTestnetNode(selectedNode) && (
                           <button
                             type="button"
@@ -800,8 +800,6 @@ const WalletOverview = ({ onLogout }) => {
                         >
                           ×
                         </button>
-                      </div>
-                    </div>
                     </div>
                     {openAssetCharts.has(chartKey(asset.hash)) ? (
                       <AssetCardWithChart
