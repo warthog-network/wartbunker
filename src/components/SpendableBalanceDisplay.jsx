@@ -75,7 +75,7 @@ export default function SpendableBalanceDisplay({
           <FormattedNumber
             value={free}
             variant="balance"
-            className="text-3xl font-semibold tracking-tight break-all"
+            className="balance-figure break-all"
           />
           {unitEl}
         </div>

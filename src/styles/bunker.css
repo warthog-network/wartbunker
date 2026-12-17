@@ -1,0 +1,1300 @@
+/* Wart Bunker chrome. Loaded last so it wins over the legacy button layer. */
+
+.bunker-shell {
+  min-height: 100dvh;
+  background: transparent;
+  color: #f4f1ea;
+}
+
+.bunker-main.container {
+  max-width: none;
+  width: auto;
+  margin: 0;
+  background: transparent;
+  min-height: 100dvh;
+  padding: 0.75rem 0.85rem 1.5rem;
+}
+
+.bunker-rail,
+.bunker-topbar {
+  display: none;
+}
+
+.bunker-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.85rem;
+}
+
+.bunker-topnav {
+  margin: -0.2rem 0 0.85rem;
+  border-bottom: 1px solid rgba(233, 233, 233, 0.1);
+}
+
+.bunker-topnav .bunker-nav {
+  display: flex;
+  width: 100%;
+}
+
+.container button.bunker-nav-btn,
+.bunker-topnav .bunker-nav-btn {
+  flex: 1;
+  width: auto;
+  flex-direction: row;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0.55rem 0.2rem 0.6rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+  transform: none;
+}
+
+.container button.bunker-nav-btn:hover,
+.container button.bunker-nav-btn:active,
+.bunker-topnav .bunker-nav-btn:hover,
+.bunker-topnav .bunker-nav-btn:active {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+}
+
+.bunker-topnav .bunker-nav-btn.is-active::before {
+  left: 16%;
+  right: 16%;
+  top: auto;
+  bottom: 0;
+  height: 1px;
+}
+
+.bunker-nav {
+  display: contents;
+}
+
+.bunker-nav-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  margin: 0;
+  padding: 0.4rem 0.2rem 0.3rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #8d8d93;
+  font-family: "Barlow", sans-serif;
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: none;
+}
+
+.bunker-nav-btn:hover {
+  color: #f4f1ea;
+  background: transparent;
+  transform: none;
+  box-shadow: none;
+}
+
+.bunker-nav-btn.is-active {
+  color: #FDB913;
+  background: transparent;
+}
+
+.bunker-nav-btn.is-active::before {
+  content: "";
+  position: absolute;
+  left: 22%;
+  right: 22%;
+  top: 0;
+  height: 2px;
+  background: #FDB913;
+}
+
+.bunker-ico {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.container button.bunker-account-btn,
+.bunker-account-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0.4rem 0.7rem;
+  border-radius: 4px;
+  border: 1px solid rgba(233, 233, 233, 0.16);
+  background: #141416;
+  color: #E9E9E9;
+  font-family: "Barlow", sans-serif;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.container button.bunker-account-btn,
+.bunker-account-btn {
+  width: auto !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.container button.bunker-account-btn:hover,
+.bunker-account-btn:hover,
+.container button.bunker-account-btn.is-active,
+.bunker-account-btn.is-active {
+  border-color: rgba(253, 185, 19, 0.55) !important;
+  color: #FDB913 !important;
+  background: #141416 !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+.bunker-account-btn__dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: #8d8d93;
+}
+
+.bunker-account-btn__dot.is-live {
+  background: #34d399;
+  box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.18);
+}
+
+.bunker-account-btn__dot.is-locked {
+  background: #FDB913;
+}
+
+.bunker-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.bunker-mark {
+  width: 40px;
+  height: 28px;
+  flex-shrink: 0;
+  color: #f4f1ea;
+}
+
+.bunker-brand--compact .bunker-mark {
+  width: 34px;
+  height: 24px;
+}
+
+.bunker-wordmark {
+  font-family: Inter, Roboto, system-ui, sans-serif;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  text-transform: none;
+  color: #fdb913;
+}
+
+.bunker-brand--compact .bunker-wordmark {
+  font-size: 1.15rem;
+}
+
+.bunker-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.28rem;
+  padding: 0.08rem 0.4rem 0.08rem 0.32rem;
+  border: 1px solid rgba(233, 233, 233, 0.14);
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 0.62rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #c8c8cc;
+}
+
+.bunker-pill__dot {
+  width: 0.38rem;
+  height: 0.38rem;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+.bunker-pill--testnet {
+  color: #6ee7b7;
+  border-color: rgba(52, 211, 153, 0.4);
+}
+
+.bunker-pill--mainnet {
+  color: #FDB913;
+  border-color: rgba(253, 185, 19, 0.4);
+}
+
+.account-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(0, 0, 0, 0.62);
+}
+
+.account-sheet {
+  position: fixed;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  overflow: auto;
+  background: #121214;
+  border: 1px solid rgba(233, 233, 233, 0.12);
+  box-shadow: 0 24px 48px -24px #000;
+  padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px));
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-height: min(86dvh, 640px);
+  animation: bunker-sheet-up 160ms ease-out;
+}
+
+.account-sheet__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.account-sheet__kicker {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 0.65rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #8d8d93;
+}
+
+.account-sheet__title {
+  margin: 0.15rem 0 0;
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 1.7rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: #f4f1ea;
+  line-height: 1;
+}
+
+.account-sheet__close {
+  margin: 0;
+  padding: 0.35rem 0.55rem;
+  border: 1px solid rgba(233, 233, 233, 0.16);
+  border-radius: 4px;
+  background: transparent;
+  color: #E9E9E9;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.account-links {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid rgba(233, 233, 233, 0.1);
+}
+
+.account-link {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+  width: 100%;
+  margin: 0;
+  padding: 0.75rem 0.1rem;
+  border: 0;
+  border-bottom: 1px solid rgba(233, 233, 233, 0.08);
+  border-radius: 0;
+  background: transparent;
+  color: #f4f1ea;
+  text-align: left;
+  cursor: pointer;
+}
+
+.account-link:hover,
+.account-link.is-active {
+  color: #FDB913;
+  background: transparent;
+}
+
+.account-link__label {
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 1.2rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.account-link__hint {
+  font-size: 0.75rem;
+  color: #8d8d93;
+}
+
+.account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.account-sheet .btn-primary,
+.account-sheet .btn-secondary,
+.account-sheet .btn-danger {
+  margin: 0;
+  padding: 0.55rem 0.8rem;
+  border-radius: 4px;
+  font-family: "Barlow", sans-serif;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.account-sheet .btn-secondary {
+  background: transparent;
+  color: #E9E9E9;
+  border: 1px solid rgba(233, 233, 233, 0.22);
+}
+
+.account-sheet .btn-secondary:hover {
+  color: #FDB913;
+  border-color: rgba(253, 185, 19, 0.5);
+  background: rgba(253, 185, 19, 0.08);
+}
+
+.account-sheet .btn-danger {
+  background: transparent;
+  color: #F20544;
+  border: 1px solid rgba(242, 5, 68, 0.55);
+}
+
+.account-sheet .btn-danger:hover {
+  background: rgba(242, 5, 68, 0.12);
+  color: #F20544;
+}
+
+.account-note {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: #8d8d93;
+}
+
+@keyframes bunker-sheet-up {
+  from { transform: translateY(10px); opacity: 0.6; }
+  to { transform: none; opacity: 1; }
+}
+
+@media (min-width: 1024px) {
+  .bunker-shell {
+    display: flex;
+    align-items: stretch;
+  }
+
+  .bunker-rail {
+    display: flex;
+    flex-direction: column;
+    width: 228px;
+    flex-shrink: 0;
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    padding: 1.15rem 0.85rem 1rem;
+    background: #0c0c0e;
+    border-right: 1px solid rgba(233, 233, 233, 0.1);
+  }
+
+  .bunker-rail .bunker-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+    margin-top: 1.35rem;
+  }
+
+  .bunker-rail__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.4rem;
+  }
+
+  .bunker-rail__toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    margin: 0;
+    padding: 0;
+    flex-shrink: 0;
+    border: 1px solid rgba(233, 233, 233, 0.18);
+    border-radius: 999px;
+    background: transparent;
+    color: #f4f1ea;
+    cursor: pointer;
+  }
+
+  .bunker-rail__toggle svg {
+    width: 0.95rem;
+    height: 0.95rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .bunker-rail__toggle:hover {
+    background: #fff;
+    color: #000;
+    border-color: #fff;
+  }
+
+  .bunker-rail.is-collapsed {
+    width: 76px;
+    padding-left: 0.45rem;
+    padding-right: 0.45rem;
+    align-items: center;
+  }
+
+  .bunker-rail.is-collapsed .bunker-rail__head {
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .bunker-rail.is-collapsed .bunker-brand__text,
+  .bunker-rail.is-collapsed .bunker-nav-btn__label,
+  .bunker-rail.is-collapsed .bunker-rail__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .bunker-rail.is-collapsed .bunker-nav {
+    width: 100%;
+    align-items: stretch;
+  }
+
+  .bunker-rail.is-collapsed .bunker-nav-btn,
+  .bunker-rail.is-collapsed .bunker-account-btn {
+    justify-content: center;
+    width: 100%;
+  }
+
+  .bunker-rail .bunker-nav-btn {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 0.65rem;
+    padding: 0.7rem 0.75rem;
+    font-size: 0.92rem;
+    letter-spacing: 0.06em;
+  }
+
+  .bunker-rail .bunker-nav-btn.is-active::before {
+    left: 0;
+    right: auto;
+    top: 0.45rem;
+    bottom: 0.45rem;
+    width: 2px;
+    height: auto;
+  }
+
+  .bunker-rail__spacer {
+    flex: 1;
+  }
+
+  .bunker-rail .bunker-account-btn {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .bunker-topbar,
+  .bunker-topnav {
+    display: none;
+  }
+
+  .bunker-main.container {
+    flex: 1;
+    min-width: 0;
+    padding: 1.5rem 1.75rem 2.5rem;
+  }
+
+  .account-sheet {
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: auto;
+    width: min(360px, 92vw);
+    max-height: none;
+    border-radius: 0;
+    animation: bunker-sheet-in 160ms ease-out;
+  }
+}
+
+@keyframes bunker-sheet-in {
+  from { transform: translateX(-8px); opacity: 0.6; }
+  to { transform: none; opacity: 1; }
+}
+
+.container button.btn-primary,
+.account-sheet .btn-primary,
+.bunker-dialog__confirm--primary {
+  background: #FDB913 !important;
+  color: #1a1404 !important;
+  border: 1px solid #E79300 !important;
+  border-radius: 4px !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.container button.btn-primary:hover,
+.account-sheet .btn-primary:hover,
+.bunker-dialog__confirm--primary:hover {
+  background: #E79300 !important;
+  color: #1a1404 !important;
+  border-color: #E79300 !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+.container button.btn-secondary,
+.container button.btn-primary {
+  width: auto !important;
+  margin: 0 !important;
+}
+
+.container button.btn-secondary,
+.bunker-dialog__cancel {
+  background: transparent !important;
+  color: #E9E9E9 !important;
+  border: 1px solid rgba(233, 233, 233, 0.22) !important;
+  border-radius: 4px !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.container button.btn-secondary:hover,
+.bunker-dialog__cancel:hover {
+  background: rgba(253, 185, 19, 0.08) !important;
+  color: #FDB913 !important;
+  border-color: rgba(253, 185, 19, 0.5) !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+.bunker-dialog__confirm--danger {
+  background: #F20544 !important;
+  color: #fff !important;
+  border: 1px solid #F20544 !important;
+  border-radius: 4px !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.bunker-dialog__confirm--danger:hover {
+  background: #c40436 !important;
+  border-color: #c40436 !important;
+  color: #fff !important;
+  transform: none !important;
+}
+
+.container button.passkey-quiet {
+  display: block;
+  width: 100% !important;
+  margin: 0.85rem 0 0 !important;
+  padding: 0 !important;
+  min-height: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  color: #8d8d93 !important;
+  font-size: 0.75rem !important;
+  text-align: left;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.container button.passkey-quiet:hover {
+  color: #FDB913 !important;
+  background: transparent !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+.login-primary-cta,
+.bca-cta,
+.network-node-btn--brand,
+.container .download-wallet-btn {
+  background: #FDB913 !important;
+  color: #1a1404 !important;
+  border-color: #E79300 !important;
+}
+
+.login-primary-cta:hover,
+.bca-cta:hover:not(:disabled),
+.network-node-btn--brand:hover,
+.container .download-wallet-btn:hover {
+  background: #E79300 !important;
+  color: #1a1404 !important;
+  border-color: #E79300 !important;
+  transform: none !important;
+}
+
+.balance-figure {
+  font-family: Inter, Roboto, system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 1.45rem;
+  line-height: 1.15;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.bunker-shell .font-mono,
+.container .result pre,
+.container .wallet-address,
+.wallet-info-value,
+.bca-seed {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+.guest-stage {
+  min-height: calc(100dvh - 8.5rem);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+.guest-stage .bca {
+  width: min(100%, 26rem);
+}
+
+.bca-path,
+.bca-wallet-row,
+.login-wallet-row,
+.saved-wallet-card {
+  border-radius: 4px !important;
+}
+
+.guest-stage .bca-title {
+  font-family: Inter, Roboto, system-ui, sans-serif;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-transform: none;
+  color: #f4f1ea !important;
+}
+
+.home-board {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+.home-board__secondary {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .guest-stage {
+    min-height: calc(100dvh - 3rem);
+  }
+
+  .home-board {
+    display: grid;
+    grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+    gap: 1rem;
+    align-items: start;
+  }
+}
+
+.instrument-card {
+  background: #141416;
+  border: 1px solid rgba(233, 233, 233, 0.12);
+  border-radius: 4px;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 16px 32px -24px #000;
+  padding: 1rem 1rem 1.05rem;
+}
+
+.home-board details {
+  background: #141416;
+  border: 1px solid rgba(233, 233, 233, 0.1);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.home-board details > summary {
+  background: transparent;
+}
+
+.home-board summary .text-blue-400,
+.home-board summary .text-purple-400 {
+  color: #E9E9E9;
+}
+
+.bunker-shell .rounded-2xl,
+.bunker-shell .rounded-3xl,
+.bunker-shell .rounded-xl {
+  border-radius: 4px;
+}
+
+.swap-page .swap-card {
+  background: #141416;
+  border: 1px solid rgba(233, 233, 233, 0.12);
+  border-radius: 4px;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 16px 32px -24px #000;
+}
+
+.bunker-dialog {
+  background: #141416;
+  border: 1px solid rgba(233, 233, 233, 0.14);
+  border-radius: 4px;
+  box-shadow: 0 24px 48px -28px #000;
+}
+
+.bunker-dialog .border-t {
+  border-color: rgba(233, 233, 233, 0.1);
+}
+
+.passkey-wait-card {
+  border-radius: 4px;
+  border-color: rgba(233, 233, 233, 0.16);
+  background: #141416;
+}
+
+.modal-content h2 {
+  font-family: "Barlow", sans-serif;
+  letter-spacing: -0.02em;
+  text-transform: none;
+  color: #f4f1ea;
+  font-weight: 500;
+}
+
+/* Adult panel. Square edges, sentence case, brass only on the balance and the primary edge. */
+
+.bunker-nav-btn,
+.container button.bunker-account-btn,
+.bunker-account-btn,
+.bunker-wordmark,
+.account-sheet__title,
+.account-link__label,
+.account-sheet .btn-primary,
+.account-sheet .btn-secondary,
+.account-sheet .btn-danger,
+.guest-stage .bca-title,
+.modal-content h2,
+.bunker-shell h1,
+.bunker-shell h2,
+.container h1,
+.container h2 {
+  font-family: Inter, Roboto, system-ui, sans-serif !important;
+  text-transform: none !important;
+  letter-spacing: -0.01em !important;
+}
+
+.bunker-wordmark {
+  font-weight: 700;
+  font-size: 1.15rem;
+  color: #fdb913;
+}
+
+.bunker-nav-btn {
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0 !important;
+}
+
+.bunker-rail .bunker-nav-btn {
+  font-size: 0.78rem;
+  letter-spacing: 0 !important;
+  padding: 0.35rem 0.7rem;
+}
+
+.bunker-nav-btn.is-active {
+  color: #f4f1ea;
+}
+
+.bunker-nav-btn.is-active::before {
+  background: #c6a15a;
+  height: 1px;
+}
+
+.bunker-rail .bunker-nav-btn.is-active::before {
+  width: 1px;
+  height: auto;
+}
+
+.account-sheet__title {
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.account-link__label {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.account-link:hover,
+.account-link.is-active {
+  color: #f4f1ea;
+}
+
+.guest-stage .bca-title {
+  font-size: 1.05rem !important;
+  font-weight: 700 !important;
+}
+
+.container button.bunker-account-btn,
+.bunker-account-btn,
+.account-sheet__close,
+.instrument-card,
+.home-board details,
+.swap-page .swap-card,
+.bunker-dialog,
+.passkey-wait-card,
+.bca-path,
+.bca-wallet-row,
+.login-wallet-row,
+.saved-wallet-card,
+.container section,
+.bunker-shell .rounded-2xl,
+.bunker-shell .rounded-3xl,
+.bunker-shell .rounded-xl,
+.bunker-shell .rounded-lg,
+.bunker-shell .rounded-md,
+.login-modal-step__badge {
+  border-radius: 16px !important;
+}
+
+.container button.btn-primary,
+.account-sheet .btn-primary,
+.bunker-dialog__confirm--primary,
+.container button.wallet-action-btn,
+.login-primary-cta,
+.bca-cta,
+.network-node-btn--brand,
+.container .download-wallet-btn,
+.container .swap-page button.swap-cta-btn,
+.swap-page button.swap-cta-btn {
+  background: linear-gradient(135deg, #00ffcc, #00b399) !important;
+  color: #041412 !important;
+  border: none !important;
+  border-radius: 999px !important;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  font-family: Roboto, Inter, system-ui, sans-serif !important;
+  font-size: 0.9rem !important;
+  font-weight: 600 !important;
+  line-height: 1.25 !important;
+  padding: 0.55rem 1.2rem !important;
+  min-height: 36px !important;
+  box-shadow: 0 0 16px color-mix(in srgb, #00ffcc 22%, transparent) !important;
+}
+
+.container button.btn-primary:hover,
+.account-sheet .btn-primary:hover,
+.bunker-dialog__confirm--primary:hover,
+.container button.wallet-action-btn:hover,
+.login-primary-cta:hover,
+.bca-cta:hover:not(:disabled),
+.network-node-btn--brand:hover,
+.container .download-wallet-btn:hover,
+.container .swap-page button.swap-cta-btn:hover:not(:disabled),
+.swap-page button.swap-cta-btn:hover:not(:disabled) {
+  background: linear-gradient(135deg, #00ffcc, #00b399) !important;
+  color: #041412 !important;
+  border-color: transparent !important;
+  transform: translateY(-1px) !important;
+  box-shadow: 0 8px 24px color-mix(in srgb, #00ffcc 35%, transparent) !important;
+}
+
+.container button.btn-secondary:hover,
+.bunker-dialog__cancel:hover,
+.account-sheet .btn-secondary:hover {
+  background: #161618 !important;
+  color: #f4f1ea !important;
+  border-color: rgba(233, 233, 233, 0.32) !important;
+}
+
+.container button.bunker-account-btn:hover,
+.bunker-account-btn:hover,
+.container button.bunker-account-btn.is-active,
+.bunker-account-btn.is-active {
+  border-color: rgba(233, 233, 233, 0.28) !important;
+  color: #f4f1ea !important;
+  background: #141416 !important;
+}
+
+.bca-path,
+.bca-path--primary,
+.bca-path--primary:hover,
+.bca-path:hover:not(:disabled) {
+  border-radius: 0 !important;
+  border: 1px solid rgba(233, 233, 233, 0.14) !important;
+  background: #101012 !important;
+  color: #f4f1ea !important;
+  box-shadow: none !important;
+}
+
+.bca-path:hover:not(:disabled),
+.bca-path--primary:hover {
+  border-color: rgba(233, 233, 233, 0.32) !important;
+  background: #161618 !important;
+}
+
+.bca-path__label {
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.bca-path--primary .bca-path__meta,
+.bca-wallet-row__mark {
+  color: #8d8d93 !important;
+}
+
+.bca-wallet-row--selected,
+.bca-wallet-row--selected:hover {
+  color: #f4f1ea !important;
+  border-bottom-color: rgba(233, 233, 233, 0.28) !important;
+}
+
+.bunker-pill--testnet,
+.bunker-pill--mainnet {
+  color: #a1a1aa;
+  border-color: rgba(233, 233, 233, 0.14);
+}
+
+.bunker-account-btn__dot.is-live {
+  background: #a1a1aa;
+  box-shadow: none;
+}
+
+.bunker-account-btn__dot.is-locked {
+  background: #6b6b70;
+}
+
+.balance-figure {
+  color: #f4f1ea;
+  font-family: Inter, Roboto, system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 1.45rem !important;
+  line-height: 1.15;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.login-modal-step__badge {
+  background: transparent;
+  color: #a1a1aa;
+  border: 1px solid rgba(233, 233, 233, 0.22);
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-weight: 500;
+}
+
+.container button.passkey-quiet:hover {
+  color: #f4f1ea !important;
+}
+
+#tools-passkey {
+  border-radius: 0 !important;
+  border-color: rgba(233, 233, 233, 0.12) !important;
+  background: #141416 !important;
+}
+
+.bca-back:hover:not(:disabled) {
+  color: #f4f1ea !important;
+}
+
+.bca-kicker {
+  text-transform: none !important;
+  letter-spacing: 0.02em !important;
+  font-size: 0.7rem !important;
+  font-weight: 500 !important;
+}
+
+.modal-content,
+.modal-content.wallet-info-modal {
+  border-radius: 16px !important;
+}
+
+.compact-btn {
+  border-radius: 999px !important;
+  font-family: Roboto, Inter, system-ui, sans-serif !important;
+  font-size: 0.82rem !important;
+  font-weight: 600 !important;
+  line-height: 1.25 !important;
+  padding: 0.4rem 0.9rem !important;
+  min-height: 31px !important;
+}
+
+.bunker-shell .input:focus,
+.bunker-shell input:focus,
+.bunker-shell textarea:focus,
+.bunker-shell select:focus {
+  border-color: rgba(198, 161, 90, 0.7) !important;
+  box-shadow: none !important;
+  outline: none;
+}
+
+.secure-step-dot,
+.secure-step-dot.is-active,
+.secure-step-dot.is-done {
+  border-radius: 0 !important;
+  transform: none !important;
+  width: 0.45rem;
+  height: 0.45rem;
+}
+
+.secure-step-dot {
+  background: #3a3a3e !important;
+}
+
+.secure-step-dot.is-active {
+  background: #c6a15a !important;
+}
+
+.secure-step-dot.is-done {
+  background: #6b6b70 !important;
+}
+
+/* Control scale from cartesi-bridge: 14px fields, 36px primary pills, 12px labels. */
+
+.bunker-shell,
+.bunker-main.container,
+.container,
+.container button,
+.container h1,
+.container h2,
+.bca-path,
+.bca-wallet-row,
+.login-wallet-row {
+  font-family: Inter, Roboto, system-ui, sans-serif;
+}
+
+.bunker-shell {
+  font-size: 16px;
+}
+
+.container button.bca-path,
+.bca-path,
+.bca-wallet-row,
+.login-wallet-row {
+  font-family: Inter, Roboto, system-ui, sans-serif !important;
+  font-size: 0.875rem !important;
+  font-weight: 600 !important;
+  padding: 0.75rem 0.85rem !important;
+  min-height: 0 !important;
+}
+
+.bunker-shell input.font-mono,
+.bunker-shell .input.font-mono,
+.balance-figure {
+  font-family: "IBM Plex Mono", ui-monospace, monospace !important;
+}
+
+.bunker-shell input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
+.bunker-shell textarea,
+.bunker-shell select,
+.bunker-shell .input {
+  font-family: Inter, Roboto, system-ui, sans-serif !important;
+  font-size: 0.85rem !important;
+  font-weight: 400 !important;
+  line-height: 1.35 !important;
+  padding: 0.4rem 0.55rem !important;
+  border-radius: 8px !important;
+  border: 1px solid #444 !important;
+  background: #1f2937 !important;
+  color: #fff !important;
+  min-height: 2.15rem;
+}
+
+.bunker-shell .swap-page .swap-input-row .input,
+.bunker-shell .swap-page .swap-input-row input.input {
+  font-size: 1.35rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.01em !important;
+  padding: 0.7rem 0.8rem !important;
+  border-radius: 10px !important;
+  border-color: rgba(0, 255, 204, 0.35) !important;
+  background: #0c1418 !important;
+  min-height: 0;
+}
+
+.bunker-shell .input:focus,
+.bunker-shell input:focus,
+.bunker-shell textarea:focus,
+.bunker-shell select:focus {
+  border-color: #00ffcc !important;
+  box-shadow: none !important;
+  outline: none;
+}
+
+.container .form-group {
+  margin-bottom: 0.85rem;
+}
+
+.container .form-group label,
+.bca-label,
+.login-field-label {
+  font-family: Inter, Roboto, system-ui, sans-serif !important;
+  font-size: 0.72rem !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.03em !important;
+  text-transform: uppercase !important;
+  margin-bottom: 0.25rem !important;
+  color: #ffecb3;
+}
+
+.bca-hint,
+.bca-kicker,
+.account-note,
+.wi-muted {
+  font-size: 0.75rem !important;
+  line-height: 1.4 !important;
+}
+
+.bca-path__label {
+  font-size: 0.875rem !important;
+  font-weight: 600 !important;
+}
+
+.bca-path,
+.bca-wallet-row,
+.login-wallet-row,
+.saved-wallet-card {
+  border-radius: 12px !important;
+}
+
+.container button.btn-secondary,
+.bunker-dialog__cancel,
+.account-sheet .btn-secondary {
+  background: transparent !important;
+  color: #00ffcc !important;
+  border: 1px solid color-mix(in srgb, #00ffcc 55%, #333) !important;
+  border-radius: 999px !important;
+  font-family: Roboto, Inter, system-ui, sans-serif !important;
+  font-size: 0.82rem !important;
+  font-weight: 600 !important;
+  line-height: 1.25 !important;
+  padding: 0.4rem 0.9rem !important;
+  min-height: 31px !important;
+  box-shadow: none !important;
+}
+
+.container button.btn-secondary:hover,
+.bunker-dialog__cancel:hover,
+.account-sheet .btn-secondary:hover {
+  background: color-mix(in srgb, #00ffcc 12%, transparent) !important;
+  color: #fff !important;
+  border-color: #00ffcc !important;
+  transform: translateY(-1px) !important;
+}
+
+.bunker-dialog__confirm--danger,
+.account-sheet .btn-danger {
+  border-radius: 999px !important;
+  font-size: 0.88rem !important;
+  font-weight: 600 !important;
+  line-height: 1.25 !important;
+  padding: 0.5rem 1.15rem !important;
+  min-height: 36px !important;
+}
+
+.container button.bunker-account-btn,
+.bunker-account-btn {
+  font-size: 0.78rem !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  padding: 0.28rem 0.75rem !important;
+  min-height: 28px !important;
+  border-radius: 999px !important;
+}
+
+.container button.bunker-nav-btn,
+.bunker-topnav .bunker-nav-btn,
+.bunker-rail .bunker-nav-btn,
+.bunker-nav-btn {
+  font-size: 0.78rem !important;
+  font-weight: 500 !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(148, 163, 184, 0.35) !important;
+  padding: 0.28rem 0.75rem !important;
+  min-height: 28px !important;
+}
+
+.bunker-nav-btn.is-active,
+.bunker-nav-btn.is-active:hover {
+  background: #fff !important;
+  color: #000 !important;
+  border-color: #fff !important;
+}
+
+.bunker-nav-btn.is-active::before,
+.bunker-rail .bunker-nav-btn.is-active::before {
+  content: none;
+}
+
+.container .dex-tabs button.dex-tab-btn {
+  font-size: 0.78rem !important;
+  padding: 0.28rem 0.75rem !important;
+  min-height: 28px !important;
+}
+
+.container .dex-tabs button.dex-tab-btn.dex-tab-btn--active,
+.container .dex-tabs button.dex-tab-btn.dex-tab-btn--active:hover,
+.container .desktop-tabs button.wallet-tab-btn.wallet-tab-btn--active,
+.container .desktop-tabs button.wallet-tab-btn.wallet-tab-btn--active:hover,
+.container button.wallet-nav-btn.wallet-nav-btn--active,
+.container button.wallet-nav-btn.wallet-nav-btn--active:hover,
+.container button.wallet-nav-btn.wallet-nav-btn--active:active,
+.container .swap-page button.swap-chip-btn.swap-chip-btn--active,
+.swap-page button.swap-chip-btn.swap-chip-btn--active,
+.container .swap-page button.swap-chip-btn.swap-chip-btn--active:hover:not(:disabled),
+.swap-page button.swap-chip-btn.swap-chip-btn--active:hover:not(:disabled),
+.compact-btn--active,
+.compact-btn--active:hover:not(:disabled),
+.login-method-tab--active,
+.login-method-tab--active:hover {
+  background: #fff !important;
+  color: #000 !important;
+  border-color: #fff !important;
+  box-shadow: none !important;
+}

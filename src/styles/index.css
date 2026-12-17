@@ -1,10 +1,12 @@
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600;700&family=Roboto:wght@400;500;600&display=swap');
+
 :root {
-  font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
+  font-family: Inter, Roboto, system-ui, sans-serif;
   line-height: 1.5;
   font-weight: 400;
-  color-scheme: light dark;
-  color: rgba(255, 255, 255, 0.87);
-  background-color: #000000;
+  color-scheme: dark;
+  color: #f4f1ea;
+  background-color: #0a0a0b;
 
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -13,68 +15,35 @@
 
   --primary: #FDB913;
   --primary-hover: #E79300;
-  --accent-light: #3f3f46;
-  --text-primary: #fafafa;
-  --text-muted: #d4d4d8;
+  --primary-ink: #1a1404;
+  --signal: #F20544;
+  --navy: #033298;
+  --navy-bright: #035AA6;
+  --concrete: #E9E9E9;
+  --accent-light: #2a2a2e;
+  --text-primary: #f4f1ea;
+  --text-muted: #a1a1aa;
   --bg-card: #141416;
-  --bg-section: #1c1c20;
-  --border: #3f3f46;
-  --shadow: 0 4px 12px -2px rgba(0, 0, 0, 0.45);
+  --bg-section: #141416;
+  --border: rgba(233, 233, 233, 0.12);
+  --shadow: 0 16px 32px -24px rgba(0, 0, 0, 0.9);
 }
-
 
 body {
-  /* Removed global text-align: center — it was forcing awkward overrides everywhere */
   background-color: transparent;
+  font-family: Inter, Roboto, system-ui, sans-serif;
+  font-size: 16px;
 }
-
 
 h1 {
-  font-size: 3.2em;
-  line-height: 1.1;
+  font-family: Inter, Roboto, system-ui, sans-serif;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
 }
 
-button {
-  border-radius: 8px;
-  border: 1px solid transparent;
-  padding: 0.6em 1.2em;
-  font-size: 1em;
-  font-weight: 500;
-  font-family: inherit;
-  background-color: #1a1a1a;
-  cursor: pointer;
-  transition: border-color 0.25s;
-}
-button:hover {
-  border-color: #646cff;
-}
-button:focus,
 button:focus-visible {
-  outline: 4px auto -webkit-focus-ring-color;
-}
-
-@media (prefers-color-scheme: light) {
-  :root {
-    color: #ffffff;
-    background-color: #0a0a0a;
-  }
-  a:hover {
-    color: #747bff;
-  }
-  button {
-    background-color: #1a1a1a;
-  }
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --primary: #FDB913;
-    --primary-hover: #E79300;
-    --text-primary: #fafafa;
-    --text-muted: #d4d4d8;
-    --bg-card: #141416;
-    --bg-section: #1c1c20;
-    --border: #3f3f46;
-    --shadow: 0 4px 16px -4px rgba(0, 0, 0, 0.55);
-  }
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }

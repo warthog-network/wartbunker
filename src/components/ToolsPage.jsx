@@ -6,7 +6,7 @@ import { DEFAULT_NODE_URL, isDefiNode, resolveSavedNodeUrl } from '../utils/pres
 import { paintPasskeyWaiting, clearPasskeyWaiting } from '../utils/passkeyUi.js';
 import { downloadWallet } from '../utils/warthogWalletUtils.js';
 import { exportWalletFromWorker } from '../utils/signingBridge.js';
-import { inspectWalletBlob } from '../utils/passkeyWallet.js';
+import { inspectWalletBlob, passkeySetupBlock } from '../utils/passkeyWallet.js';
 import DexPriceChartsTool from './DexPriceChartsTool.jsx';
 import DexVolumeGeneratorTool from './DexVolumeGeneratorTool.jsx';
 import NumberDisplaySettings from './NumberDisplaySettings.jsx';
@@ -40,6 +40,7 @@ const ToolsPage = ({ selectedNode: propSelectedNode, wallet: propWallet }) => {
   const [activeTool, setActiveTool] = useState('validate');
   const [showWalletExportQr, setShowWalletExportQr] = useState(false);
   const [passkeyBusy, setPasskeyBusy] = useState(false);
+  const [passkeyBlock, setPasskeyBlock] = useState('');
   const [backupPassword, setBackupPassword] = useState('');
   const [backupPassword2, setBackupPassword2] = useState('');
   const [backupBusy, setBackupBusy] = useState(false);
@@ -49,6 +50,17 @@ const ToolsPage = ({ selectedNode: propSelectedNode, wallet: propWallet }) => {
   /** When enabling/re-registering: also require password + passkey at login */
   const [want2fa, setWant2fa] = useState(false);
   const [passkeyPassword, setPasskeyPassword] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const reason = await passkeySetupBlock();
+      if (!cancelled) setPasskeyBlock(reason);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const refreshPasskeyStatus = useCallback(() => {
     try {
@@ -268,9 +280,11 @@ const ToolsPage = ({ selectedNode: propSelectedNode, wallet: propWallet }) => {
             <p className="text-sm text-emerald-400/90 mb-2 m-0 font-medium">
               ✓ Passkey enabled{currentWalletName ? <> for <span className="font-mono">{currentWalletName}</span></> : null}
             </p>
+          ) : passkeyBlock ? (
+            <p className="text-sm text-zinc-400 mb-2 m-0">{passkeyBlock}</p>
           ) : (
             <p className="text-sm text-zinc-400 mb-2 m-0">
-              One-tap unlock in this browser (password manager or device).
+              Unlock with a passkey in this browser, or with a password.
             </p>
           )}
 
@@ -314,7 +328,7 @@ const ToolsPage = ({ selectedNode: propSelectedNode, wallet: propWallet }) => {
             <button
               type="button"
               className="wallet-action-btn w-full !mx-0 !min-h-[2.75rem] !font-bold"
-              disabled={passkeyBusy || backupBusy}
+              disabled={passkeyBusy || backupBusy || Boolean(passkeyBlock)}
               onClick={() => handleEnablePasskey({ force2fa: want2fa })}
             >
               {passkeyBusy ? (
@@ -334,7 +348,7 @@ const ToolsPage = ({ selectedNode: propSelectedNode, wallet: propWallet }) => {
               <button
                 type="button"
                 className="compact-btn hover:!text-[#E79300] !mx-0 !my-0 !px-3 !py-1.5 !w-full"
-                disabled={passkeyBusy || backupBusy}
+                disabled={passkeyBusy || backupBusy || Boolean(passkeyBlock)}
                 onClick={() => {
                   setWant2fa(true);
                   void handleEnablePasskey({ force2fa: true });

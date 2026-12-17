@@ -99,16 +99,83 @@ function walletPayload(data) {
 
 // ─── capability checks ───────────────────────────────────────────────
 
-export function isWebAuthnAvailable() {
+function isIpHost(host) {
+  const h = String(host || '').trim().replace(/^\[|\]$/g, '');
+  if (!h) return false;
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(h)) return true;
+  return h.includes(':');
+}
+
+function isLoopbackHost(host) {
+  const h = String(host || '').toLowerCase().replace(/\.$/, '');
+  return h === 'localhost' || h.endsWith('.localhost');
+}
+
+/** True when the page is on localhost (a valid WebAuthn relying party). */
+export function isPasskeyLoopbackHost() {
+  if (typeof location === 'undefined') return false;
+  return isLoopbackHost(location.hostname);
+}
+
+/**
+ * Why passkeys cannot run on this origin. Empty string when the origin is allowed.
+ * `window.isSecureContext` is true for http://127.0.0.1, but Chrome still rejects
+ * that host with "Invalid request: insecure protocol" because an IP is not a valid RP ID.
+ */
+export function passkeyBlockedReason() {
+  try {
+    if (typeof window === 'undefined' || typeof location === 'undefined') return '';
+    if (
+      typeof PublicKeyCredential === 'undefined' ||
+      typeof navigator === 'undefined' ||
+      !navigator.credentials?.create ||
+      !navigator.credentials?.get
+    ) {
+      return 'This browser cannot create passkeys. Use a password, or open Chrome, Safari, Edge, or Firefox.';
+    }
+    const host = location.hostname || '';
+    const origin = location.origin || host;
+    const port = location.port ? `:${location.port}` : '';
+    if (isIpHost(host)) {
+      return `Passkeys refuse ${origin}. Chrome rejects registration on an IP address, including 127.0.0.1. Open http://localhost${port}, or a public https site. A password still works on this page.`;
+    }
+    const loopback = isLoopbackHost(host);
+    const https = location.protocol === 'https:';
+    if (!window.isSecureContext || (!https && !loopback)) {
+      return `Passkeys need https, or http://localhost. This page is ${origin}. A password still works.`;
+    }
+    return '';
+  } catch {
+    return 'Passkeys are not available in this browser.';
+  }
+}
+
+/** Browser can open a passkey prompt. Origin rules are separate. */
+export function passkeyApiPresent() {
   try {
     return (
       typeof window !== 'undefined' &&
-      window.isSecureContext === true &&
       typeof PublicKeyCredential !== 'undefined' &&
       typeof navigator !== 'undefined' &&
       !!navigator.credentials?.create &&
       !!navigator.credentials?.get
     );
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Origin problems only. A missing fingerprint reader does not hide the checkbox.
+ */
+export async function passkeySetupBlock() {
+  return passkeyBlockedReason();
+}
+
+export function isWebAuthnAvailable() {
+  try {
+    if (typeof window === 'undefined') return false;
+    return passkeyApiPresent() && passkeyBlockedReason() === '';
   } catch {
     return false;
   }
@@ -332,6 +399,23 @@ function rpId() {
   return location.hostname || 'localhost';
 }
 
+function mapWebAuthnError(err, kind) {
+  const msg = err?.message || String(err || '');
+  const name = err?.name || '';
+  const blob = `${name} ${msg}`;
+  if (/NotAllowedError|timed out|cancel|abort/i.test(blob)) {
+    return new Error(kind === 'unlock' ? 'Passkey unlock cancelled' : 'Passkey setup cancelled');
+  }
+  if (/insecure protocol|not a secure context|invalid protocol|TLS certificate|SecurityError/i.test(blob)) {
+    const why = passkeyBlockedReason();
+    if (why) return new Error(why);
+    return new Error(
+      'The authenticator rejected this origin. Password managers need a public https site. On http://localhost, use the device authenticator, or set a password.',
+    );
+  }
+  return new Error(msg || (kind === 'unlock' ? 'Passkey unlock failed' : 'Failed to create passkey'));
+}
+
 /**
  * Create a discoverable credential.
  * @param {{
@@ -347,11 +431,14 @@ export async function createPasskeyCredential({
   prfSalt,
   preferFingerprint = false,
 } = {}) {
-  if (!isWebAuthnAvailable()) {
-    throw new Error(
-      'Passkey unlock needs HTTPS and a modern browser (Chrome, Safari, Edge, Firefox).',
-    );
-  }
+  const blocked = passkeyBlockedReason();
+  if (blocked) throw new Error(blocked);
+
+  const loopback = isPasskeyLoopbackHost();
+  const platformOnLoopback = loopback ? await hasPlatformAuthenticator() : false;
+  // On localhost, use the device authenticator when one exists so Google
+  // Password Manager is not the first prompt. Otherwise let the browser choose.
+  const forcePlatform = Boolean(preferFingerprint) || platformOnLoopback;
 
   const userId = userIdBytes || randomBytes(16);
   const challenge = randomBytes(32);
@@ -370,7 +457,7 @@ export async function createPasskeyCredential({
     requireResidentKey: true,
     userVerification: 'required',
   };
-  if (preferFingerprint) {
+  if (forcePlatform) {
     authenticatorSelection.authenticatorAttachment = 'platform';
   }
 
@@ -397,34 +484,34 @@ export async function createPasskeyCredential({
     },
   };
 
+  if (forcePlatform) {
+    // Keep Google Password Manager off http://localhost. It reports
+    // "Registration failure: Invalid request: insecure protocol".
+    basePublicKey.hints = ['client-device'];
+  }
+
   let credential;
   try {
     credential = await navigator.credentials.create({ publicKey: basePublicKey });
   } catch (err) {
-    const msg = err?.message || String(err);
-    if (/NotAllowedError|timed out|cancel|abort/i.test(err?.name || msg)) {
-      throw new Error('Passkey setup cancelled');
-    }
-    // If platform-only failed, retry open so password managers / security keys work
-    if (preferFingerprint) {
+    // Platform-only can fail when the device has no authenticator. On a public
+    // https origin, retry so a password manager or security key can take it.
+    // Never retry open on loopback — that is the dialog that fails.
+    if (forcePlatform && !loopback) {
       try {
         const looseSelection = {
           residentKey: 'required',
           requireResidentKey: true,
           userVerification: 'required',
         };
-        credential = await navigator.credentials.create({
-          publicKey: {
-            ...basePublicKey,
-            challenge: randomBytes(32),
-            authenticatorSelection: looseSelection,
-          },
-        });
+        const looseKey = { ...basePublicKey, challenge: randomBytes(32), authenticatorSelection: looseSelection };
+        delete looseKey.hints;
+        credential = await navigator.credentials.create({ publicKey: looseKey });
       } catch (err2) {
-        throw new Error(err2?.message || msg || 'Failed to create passkey');
+        throw mapWebAuthnError(err2, 'create');
       }
     } else {
-      throw new Error(msg || 'Failed to create passkey');
+      throw mapWebAuthnError(err, 'create');
     }
   }
 
@@ -452,7 +539,7 @@ export async function createPasskeyCredential({
     prfSalt: salt,
     transports,
     rpId: rpId(),
-    platformPreferred: preferFingerprint,
+    platformPreferred: forcePlatform,
   };
 }
 
@@ -461,8 +548,9 @@ export async function createPasskeyCredential({
  * userVerification: required → fingerprint / PIN / Face ID on platform authenticators.
  */
 export async function assertPasskey({ credentialId, prfSalt, transports } = {}) {
-  if (!isWebAuthnAvailable()) {
-    throw new Error('Passkey unlock is not available in this browser');
+  const blocked = passkeyBlockedReason();
+  if (blocked || !isWebAuthnAvailable()) {
+    throw new Error(blocked || 'Passkey unlock is not available in this browser');
   }
   if (!credentialId) throw new Error('Missing passkey credential id');
 
@@ -499,11 +587,7 @@ export async function assertPasskey({ credentialId, prfSalt, transports } = {}) 
   try {
     assertion = await navigator.credentials.get({ publicKey });
   } catch (err) {
-    const msg = err?.message || String(err);
-    if (/NotAllowedError|timed out|cancel|abort/i.test(err?.name || msg)) {
-      throw new Error('Passkey unlock cancelled');
-    }
-    throw new Error(msg || 'Passkey unlock failed');
+    throw mapWebAuthnError(err, 'unlock');
   }
 
   if (!assertion) throw new Error('Passkey unlock failed');

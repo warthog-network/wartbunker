@@ -11,6 +11,7 @@ import {
   decryptWithPasskey,
   unlockEnvelopeWith2fa,
   isWebAuthnAvailable,
+  passkeyBlockedReason,
 } from '../utils/passkeyWallet.js';
 
 setPasskeyProductName('WartBunker');
@@ -492,7 +493,7 @@ export const WalletProvider = ({ children }) => {
 
       if (withPasskey) {
         if (!isWebAuthnAvailable()) {
-          setError('Passkey unlock needs HTTPS and a modern browser');
+          setError(passkeyBlockedReason() || 'Passkey unlock needs HTTPS and a modern browser');
           return false;
         }
         const { envelope } = await buildEnvelopeWithPasskey(walletToSave, {
@@ -527,8 +528,8 @@ export const WalletProvider = ({ children }) => {
       return true;
     } catch (err) {
       const msg = err?.message || String(err);
-      const nice = /cancel|not allowed|abort/i.test(msg)
-        ? 'Passkey setup cancelled — try again and choose password manager or this device.'
+      const nice = /cancelled/i.test(msg)
+        ? msg
         : `Failed to save named wallet: ${msg}`;
       setError(nice);
       return false;

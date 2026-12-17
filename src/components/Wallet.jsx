@@ -17,10 +17,37 @@ import WarthogBrandHeader from './WarthogBrandHeader.jsx';
 import {
   isWebAuthnAvailable,
   inspectWalletBlob,
+  passkeySetupBlock,
 } from '../utils/passkeyWallet.js';
 import { paintPasskeyWaiting, clearPasskeyWaiting } from '../utils/passkeyUi.js';
 import { startMetadataSessionBridge } from '../utils/metadataSessionBridge.js';
 import ConfirmDialog from './ConfirmDialog.jsx';
+
+function BunkerIcon({ name }) {
+  const props = {
+    viewBox: '0 0 24 24',
+    className: 'bunker-ico',
+    'aria-hidden': true,
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: 1.7,
+    strokeLinejoin: 'round',
+    strokeLinecap: 'round',
+  };
+  if (name === 'home') {
+    return <svg {...props}><path d="M4 11.2 12 4l8 7.2V20a1 1 0 0 1-1 1h-5.2v-5.5h-3.6V21H5a1 1 0 0 1-1-1v-8.8Z" /></svg>;
+  }
+  if (name === 'trade') {
+    return <svg {...props}><path d="M7 7h11M15 4l3 3-3 3M17 17H6M9 20l-3-3 3-3" /></svg>;
+  }
+  if (name === 'send') {
+    return <svg {...props}><path d="M5 12h14M13 6l6 6-6 6" /></svg>;
+  }
+  if (name === 'history') {
+    return <svg {...props}><circle cx="12" cy="12" r="8" /><path d="M12 8v5l3 2" /></svg>;
+  }
+  return <svg {...props}><circle cx="12" cy="12" r="8" /><path d="M4 12h16M12 4c2.2 2.4 2.2 13.6 0 16M12 4c-2.2 2.4-2.2 13.6 0 16" /></svg>;
+}
 
 const WalletContent = () => {
   const {
@@ -48,12 +75,32 @@ const WalletContent = () => {
 
   const [deferredPrompt, setDeferredPrompt] = useState(null);
   const [updateAvailable, setUpdateAvailable] = useState(false);
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [railCollapsed, setRailCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem('bunkerRailCollapsed') === '1';
+    } catch {
+      return false;
+    }
+  });
+
+  const toggleRail = () => {
+    setRailCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('bunkerRailCollapsed', next ? '1' : '0');
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+  };
 
   const [showUnlockPrompt, setShowUnlockPrompt] = useState(false);
   const [unlockPassword, setUnlockPassword] = useState('');
   const [unlockPromptError, setUnlockPromptError] = useState(null);
   const [passkeysSupported, setPasskeysSupported] = useState(false);
+  const [passkeyBlock, setPasskeyBlock] = useState('');
   const [passkeyBusy, setPasskeyBusy] = useState(false);
   const [savedAuthInfo, setSavedAuthInfo] = useState({
     hasPasskey: false,
@@ -62,7 +109,16 @@ const WalletContent = () => {
   });
 
   useEffect(() => {
-    setPasskeysSupported(isWebAuthnAvailable());
+    let cancelled = false;
+    (async () => {
+      const reason = await passkeySetupBlock();
+      if (cancelled) return;
+      setPasskeyBlock(reason);
+      setPasskeysSupported(!reason && isWebAuthnAvailable());
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   useEffect(() => {
@@ -237,22 +293,20 @@ const WalletContent = () => {
     setIsLoggedIn(false);
     setCurrentWalletName(null);  // explicitly clear the saved name association
     setCurrentTab('wallet');
-    setIsMobileMenuOpen(false);
+    setAccountOpen(false);
     setShowUnlockPrompt(false);
     setUnlockPassword('');
     setUnlockPromptError(null);
   };
 
-  // Close mobile menu when tab changes
   const handleTabChange = (tabKey) => {
-    // Guest users stay on Home (balance-card access) or Network
     if (!isLoggedIn && tabKey !== 'overview' && tabKey !== 'network' && tabKey !== 'node') {
       setCurrentTab('overview');
-      setIsMobileMenuOpen(false);
+      setAccountOpen(false);
       return;
     }
     setCurrentTab(tabKey);
-    setIsMobileMenuOpen(false);
+    setAccountOpen(false);
   };
 
   // Always land guests on overview (guided balance card)
@@ -264,21 +318,57 @@ const WalletContent = () => {
 
   const isTestnet = selectedNode && isDefiNode(selectedNode);
 
-  // Logged-in: full nav. Guest: Home + Network only (access is on the balance card).
-  const tabs = isLoggedIn
+  useEffect(() => {
+    if (isTestnet) return;
+    if (currentTab === 'dex' || currentTab === 'assets') setCurrentTab('overview');
+  }, [isTestnet, currentTab, setCurrentTab]);
+
+  useEffect(() => {
+    if (!accountOpen) return undefined;
+    const onKey = (event) => {
+      if (event.key === 'Escape') setAccountOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [accountOpen]);
+
+  const primaryNav = isLoggedIn
     ? [
-        { key: 'overview', label: 'Home' },
-        { key: 'send', label: 'Send' },
-        { key: 'history', label: 'History' },
-        ...(isTestnet ? [{ key: 'assets', label: 'Assets' }] : []),
-        { key: 'tools', label: 'Tools' },
-        { key: 'network', label: 'Network' },
-        { key: 'gated', label: 'Gated' },
+        { key: 'overview', label: 'Home', icon: 'home' },
+        ...(isTestnet ? [{ key: 'dex', label: 'Trade', icon: 'trade' }] : []),
+        { key: 'send', label: 'Send', icon: 'send' },
+        { key: 'history', label: 'History', icon: 'history' },
       ]
     : [
-        { key: 'overview', label: 'Home' },
-        { key: 'network', label: 'Network' },
+        { key: 'overview', label: 'Home', icon: 'home' },
+        { key: 'network', label: 'Network', icon: 'network' },
       ];
+
+  const accountLinks = isLoggedIn
+    ? [
+        { key: 'tools', label: 'Tools', hint: 'Passkey, backup, display' },
+        { key: 'network', label: 'Network', hint: 'Node connection' },
+        ...(isTestnet ? [{ key: 'assets', label: 'Asset catalog', hint: 'Browse and publish' }] : []),
+        { key: 'gated', label: 'Gated', hint: 'Token-gated content' },
+      ]
+    : [
+        { key: 'network', label: 'Network', hint: 'Node connection' },
+      ];
+
+  const inAccount = currentTab === 'tools'
+    || currentTab === 'gated'
+    || currentTab === 'assets'
+    || (isLoggedIn && (currentTab === 'network' || currentTab === 'node'));
+
+  const overviewProps = {
+    passkeyMissing: Boolean(isLoggedIn && isSigningUnlocked && !savedAuthInfo.hasPasskey && !passkeyBlock),
+    passkeyNote: isLoggedIn && isSigningUnlocked && !savedAuthInfo.hasPasskey && passkeyBlock
+      ? 'Passkey is unavailable on this address. A password still works.'
+      : '',
+    onManagePasskey: () => {
+      setAccountOpen(true);
+    },
+  };
 
   const renderTabContent = () => {
     if (!isLoggedIn) {
@@ -287,11 +377,11 @@ const WalletContent = () => {
         case 'node':
           return <NodeSelectionPage onNodeChange={setSelectedNode} />;
         default:
-          return <WalletOverview onLogout={handleLogout} />;
+          return <WalletOverview {...overviewProps} />;
       }
     }
     switch (currentTab) {
-      case 'overview': return <WalletOverview onLogout={handleLogout} />;
+      case 'overview': return <WalletOverview {...overviewProps} />;
       case 'send': return <SendTransactionPage wallet={wallet} selectedNode={selectedNode} />;
       case 'history': return <TransactionHistoryPage wallet={wallet} selectedNode={selectedNode} />;
       case 'tools': return <ToolsPage selectedNode={selectedNode} wallet={wallet} />;
@@ -300,57 +390,83 @@ const WalletContent = () => {
       case 'node': return <NodeSelectionPage onNodeChange={setSelectedNode} />;
       case 'assets': return <AssetPage selectedNode={selectedNode} />;
       case 'dex': return <DexPage selectedNode={selectedNode} wallet={wallet} />;
-      default: return <WalletOverview onLogout={handleLogout} />;
+      default: return <WalletOverview {...overviewProps} />;
     }
   };
 
-  return (
-    <div className="container">
-
-      {/* Header */}
-      <div className="flex items-start justify-between px-1 py-4 mb-2 gap-3">
-        <WarthogBrandHeader />
-        <div className="flex items-center gap-2 flex-shrink-0">
-          {isLoggedIn && isSigningUnlocked && (
-            <button
-              onClick={async () => {
-                await lockWallet?.();
-                toast.success('Wallet locked — signing disabled until you unlock');
-              }}
-              className="wallet-action-btn hidden sm:inline-flex"
-              title="Lock wallet: remove private key from this browser session"
-            >
-              Lock
-            </button>
-          )}
-
-          {isLoggedIn && isSessionLocked && currentWalletName && (
-            <button
-              onClick={() => setShowUnlockPrompt(true)}
-              className="text-xs px-3 py-1.5 rounded-xl border border-emerald-700/60 hover:bg-emerald-900/30 text-emerald-400 hover:text-emerald-300 transition-colors hidden sm:inline-flex"
-              title={`Unlock wallet "${currentWalletName}"`}
-            >
-              Unlock
-            </button>
-          )}
-
+  const renderNav = () => (
+    <nav className="bunker-nav" aria-label="Primary">
+      {primaryNav.map((item) => {
+        const active = currentTab === item.key || (item.key === 'network' && currentTab === 'node');
+        return (
           <button
-            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            className={`mobile-hamburger w-[48px] h-[48px] bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 rounded-2xl flex items-center justify-center text-white transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/50 active:scale-[0.96] ${isMobileMenuOpen ? 'z-[60] bg-zinc-800' : ''}`}
-            aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
+            key={item.key}
+            type="button"
+            className={`bunker-nav-btn${active ? ' is-active' : ''}`}
+            aria-current={active ? 'page' : undefined}
+            onClick={() => handleTabChange(item.key)}
           >
-          {isMobileMenuOpen ? (
-            <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="3">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+            <BunkerIcon name={item.icon} />
+            <span className="bunker-nav-btn__label">{item.label}</span>
+          </button>
+        );
+      })}
+    </nav>
+  );
+
+  const accountStatus = !isLoggedIn
+    ? ''
+    : isSigningUnlocked
+      ? ' is-live'
+      : isSessionLocked
+        ? ' is-locked'
+        : '';
+
+  return (
+    <div className="bunker-shell">
+      <aside className={`bunker-rail${railCollapsed ? ' is-collapsed' : ''}`}>
+        <div className="bunker-rail__head">
+          <WarthogBrandHeader />
+          <button
+            type="button"
+            className="bunker-rail__toggle"
+            aria-expanded={!railCollapsed}
+            aria-label={railCollapsed ? 'Expand panel' : 'Collapse panel'}
+            onClick={toggleRail}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d={railCollapsed ? 'M9 6l6 6-6 6' : 'M15 6l-6 6 6 6'} />
             </svg>
-          ) : (
-            <svg xmlns="http://www.w3.org/2000/svg" className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.25">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
-            </svg>
-          )}
           </button>
         </div>
-      </div>
+        {renderNav()}
+        <div className="bunker-rail__spacer" />
+        <button
+          type="button"
+          className={`bunker-account-btn${inAccount ? ' is-active' : ''}`}
+          onClick={() => setAccountOpen(true)}
+        >
+          <span className={`bunker-account-btn__dot${accountStatus}`} />
+          <span className="bunker-rail__label">Account</span>
+        </button>
+      </aside>
+
+      <div className="bunker-main container">
+        <header className="bunker-topbar">
+          <WarthogBrandHeader compact />
+          <button
+            type="button"
+            className={`bunker-account-btn${inAccount ? ' is-active' : ''}`}
+            onClick={() => setAccountOpen((open) => !open)}
+            aria-expanded={accountOpen}
+          >
+            <span className={`bunker-account-btn__dot${accountStatus}`} />
+            Account
+          </button>
+        </header>
+        <div className="bunker-topnav">
+          {renderNav()}
+        </div>
 
       {passkeyBusy && (
         <div className="passkey-wait-overlay" role="status" aria-live="polite" aria-busy="true">
@@ -363,137 +479,6 @@ const WalletContent = () => {
           </div>
         </div>
       )}
-
-      {/* Always-visible passkey CTA when logged in (mobile + desktop) */}
-      {isLoggedIn && isSigningUnlocked && !savedAuthInfo.hasPasskey && (
-        <div
-          className="mb-4 px-3 py-3 rounded-xl border border-amber-600/50 bg-amber-950/30"
-          data-passkey-cta="enable"
-        >
-          <button
-            type="button"
-            className="wallet-action-btn w-full !mx-0 !mb-2 !min-h-[3rem] !text-base !font-bold"
-            disabled={passkeyBusy}
-            data-action="enable-passkey"
-            onClick={handleEnablePasskey}
-          >
-            {passkeyBusy ? (
-              <>
-                <span className="btn-inline-spinner" aria-hidden="true" />
-                Waiting for passkey…
-              </>
-            ) : (
-              'Enable passkey'
-            )}
-          </button>
-          <p className="text-xs text-zinc-400 m-0 leading-snug">
-            Save a passkey in your password manager or on this device for one-tap unlock next time.
-            Sends do not re-prompt while unlocked.
-          </p>
-        </div>
-      )}
-      {isLoggedIn && savedAuthInfo.hasPasskey && (
-        <div
-          className="mb-4 px-3 py-2.5 rounded-xl border border-emerald-700/40 bg-emerald-950/20 flex flex-wrap items-center justify-between gap-2"
-          data-passkey-cta="enabled"
-        >
-          <span className="text-sm font-semibold text-emerald-400">✓ Passkey enabled</span>
-          <button
-            type="button"
-            className="compact-btn hover:!text-[#E79300] !mx-0 !my-0 !px-3 !py-1"
-            disabled={passkeyBusy || !isSigningUnlocked}
-            onClick={handleEnablePasskey}
-          >
-            {passkeyBusy ? 'Waiting…' : 'Re-enable passkey'}
-          </button>
-        </div>
-      )}
-
-      {/* PWA Install / Update (subtle row) */}
-      {(deferredPrompt || updateAvailable) && (
-        <div className="flex flex-wrap gap-2 mb-4 px-1">
-          {deferredPrompt && (
-            <button onClick={handleInstallClick} className="px-4 py-1.5 text-xs font-medium bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 rounded-2xl text-orange-400 transition-colors">
-              Install as App
-            </button>
-          )}
-          {updateAvailable && (
-            <button onClick={handleUpdate} className="px-4 py-1.5 text-xs font-medium bg-emerald-900/60 hover:bg-emerald-900 border border-emerald-800 rounded-2xl text-emerald-400 transition-colors">
-              Update Available
-            </button>
-          )}
-        </div>
-      )}
-
-      {/* Desktop Tabs (≥ 768px) — compact; brand hairline under nav */}
-      <div className="desktop-tabs relative pb-1 mb-4 border-b border-[#E79300]/35">
-        <div className="flex gap-1 overflow-x-auto scrollbar-hide px-0">
-          {tabs.map(tab => {
-            const isActive = currentTab === tab.key || (tab.key === 'network' && currentTab === 'node');
-            return (
-              <button
-                key={tab.key}
-                onClick={() => handleTabChange(tab.key)}
-                className={`wallet-tab-btn whitespace-nowrap${isActive ? ' wallet-tab-btn--active' : ''}`}
-              >
-                {tab.label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Mobile Menu Overlay + Backdrop */}
-      {isMobileMenuOpen && (
-        <div
-          className="fixed inset-0 bg-black/70 z-40 md:hidden"
-          onClick={() => setIsMobileMenuOpen(false)}
-          aria-hidden="true"
-        />
-      )}
-      <div className={`mobile-menu fixed top-0 right-0 w-full h-full bg-zinc-950 z-50 flex flex-col transition-transform duration-300 ease-out md:hidden ${
-        isMobileMenuOpen ? 'translate-x-0' : 'translate-x-full'
-      }`}>
-        <div className="flex-1 pt-24 px-8 overflow-y-auto">
-          <nav className="space-y-3">
-            {tabs.map(tab => (
-              <button
-                key={tab.key}
-                onClick={() => handleTabChange(tab.key)}
-                className={`wallet-nav-btn${currentTab === tab.key ? ' wallet-nav-btn--active' : ''}`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </nav>
-        </div>
-
-        <div className="p-8 border-t border-gray-600 space-y-3">
-          {isLoggedIn && isSessionLocked && currentWalletName && (
-            <button
-              onClick={() => {
-                setIsMobileMenuOpen(false);
-                setShowUnlockPrompt(true);
-              }}
-              className="w-full text-xs px-3 py-2 rounded-xl border border-emerald-700/60 hover:bg-emerald-900/30 text-emerald-400 hover:text-emerald-300 transition-colors font-medium"
-            >
-              Unlock &quot;{currentWalletName}&quot;
-            </button>
-          )}
-          {isLoggedIn ? (
-            <button
-              onClick={handleLogout}
-              className="wallet-action-btn w-full py-5 font-semibold min-h-[56px] !m-0"
-            >
-              Logout
-            </button>
-          ) : (
-            <p className="text-xs text-zinc-500 text-center leading-relaxed">
-              Open a wallet from the Home balance card to unlock Send, History, and more.
-            </p>
-          )}
-        </div>
-      </div>
 
       {/* Tab Content */}
       {renderTabContent()}
@@ -586,6 +571,108 @@ const WalletContent = () => {
         onConfirm={() => metadataSign?.done(true)}
         onCancel={() => metadataSign?.done(false)}
       />
+      </div>
+
+      {accountOpen && (
+        <>
+          <div className="account-backdrop" onClick={() => setAccountOpen(false)} />
+          <aside className="account-sheet" role="dialog" aria-label="Account">
+            <div className="account-sheet__head">
+              <div>
+                <div className="account-sheet__kicker">Account</div>
+                <h2 className="account-sheet__title">{isLoggedIn ? (currentWalletName || 'Wallet') : 'Guest'}</h2>
+              </div>
+              <button type="button" className="account-sheet__close" onClick={() => setAccountOpen(false)}>
+                Close
+              </button>
+            </div>
+
+            {isLoggedIn && (
+              <p className="account-note">
+                {isSigningUnlocked ? 'Signing is unlocked in this session.' : 'Signing is locked.'}
+              </p>
+            )}
+
+            <div className="account-links">
+              {accountLinks.map((link) => {
+                const active = currentTab === link.key || (link.key === 'network' && currentTab === 'node');
+                return (
+                  <button
+                    key={link.key}
+                    type="button"
+                    className={`account-link${active ? ' is-active' : ''}`}
+                    onClick={() => handleTabChange(link.key)}
+                  >
+                    <span className="account-link__label">{link.label}</span>
+                    <span className="account-link__hint">{link.hint}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {isLoggedIn && isSigningUnlocked && !savedAuthInfo.hasPasskey && (
+              passkeyBlock ? (
+                <p className="account-note">{passkeyBlock}</p>
+              ) : (
+                <button type="button" className="btn-primary" disabled={passkeyBusy || !passkeysSupported} onClick={handleEnablePasskey}>
+                  {passkeyBusy ? 'Waiting for passkey…' : 'Enable passkey'}
+                </button>
+              )
+            )}
+            {isLoggedIn && savedAuthInfo.hasPasskey && (
+              <p className="account-note">Passkey is on. Manage 2FA from Tools.</p>
+            )}
+
+            <div className="account-actions">
+              {isLoggedIn && isSigningUnlocked && (
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={async () => {
+                    await lockWallet?.();
+                    toast.success('Wallet locked — signing disabled until you unlock');
+                  }}
+                >
+                  Lock
+                </button>
+              )}
+              {isLoggedIn && isSessionLocked && currentWalletName && (
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={() => {
+                    setAccountOpen(false);
+                    setShowUnlockPrompt(true);
+                  }}
+                >
+                  Unlock
+                </button>
+              )}
+              {isLoggedIn && (
+                <button type="button" className="btn-danger" onClick={handleLogout}>
+                  Logout
+                </button>
+              )}
+              {deferredPrompt && (
+                <button type="button" className="btn-secondary" onClick={handleInstallClick}>
+                  Install app
+                </button>
+              )}
+              {updateAvailable && (
+                <button type="button" className="btn-secondary" onClick={handleUpdate}>
+                  Update
+                </button>
+              )}
+            </div>
+
+            {!isLoggedIn && (
+              <p className="account-note">
+                Open a wallet on Home to unlock Send, History, and Trade.
+              </p>
+            )}
+          </aside>
+        </>
+      )}
     </div>
   );
 };

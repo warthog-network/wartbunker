@@ -9,8 +9,10 @@ import {
 } from '../utils/warthogWalletUtils';
 import {
   setPasskeyProductName,
-  isWebAuthnAvailable,
   hasPlatformAuthenticator,
+  passkeyApiPresent,
+  passkeyBlockedReason,
+  isPasskeyLoopbackHost,
   inspectWalletBlob,
   authBadgeForBlob,
   tryParseEnvelope,
@@ -138,6 +140,8 @@ const BalanceCardAccess = () => {
   /** True while browser passkey sheet may be opening (show spinner overlay) */
   const [awaitingPasskey, setAwaitingPasskey] = useState(false);
   const [passkeysSupported, setPasskeysSupported] = useState(false);
+  const [passkeyBlock, setPasskeyBlock] = useState('');
+  const [passkeyLoopback, setPasskeyLoopback] = useState(false);
   const [platformAuthAvailable, setPlatformAuthAvailable] = useState(false);
   /** Device-only biometrics opt-in (default off → password managers OK) */
   const [preferFingerprint, setPreferFingerprint] = useState(false);
@@ -161,16 +165,20 @@ const BalanceCardAccess = () => {
 
   useEffect(() => {
     let cancelled = false;
-    const ok = isWebAuthnAvailable();
-    setPasskeysSupported(ok);
-    if (!ok) return undefined;
     (async () => {
+      const api = passkeyApiPresent();
+      if (cancelled) return;
+      const loopback = isPasskeyLoopbackHost();
+      setPasskeyLoopback(loopback);
+      setPasskeyBlock(passkeyBlockedReason());
+      setPasskeysSupported(api);
+      // Enable passkey is the default whenever this browser can create one.
+      setEnablePasskeyOnSave(api);
+      if (!api) return;
       const platform = await hasPlatformAuthenticator();
-      if (!cancelled) {
-        setPlatformAuthAvailable(platform);
-        // Do not force platform-only; leave preferFingerprint false for password managers
-        setEnablePasskeyOnSave(ok);
-      }
+      if (cancelled) return;
+      setPlatformAuthAvailable(platform);
+      if (loopback && platform) setPreferFingerprint(true);
     })();
     return () => {
       cancelled = true;
@@ -379,7 +387,7 @@ const BalanceCardAccess = () => {
     setDownloadPassword('');
     setRequire2fa(false);
     setEnablePasskeyOnSave(passkeysSupported);
-    setPreferFingerprint(false);
+    setPreferFingerprint(passkeyLoopback);
   };
 
   const openSecureWizard = (wallet, origin = 'create') => {
@@ -571,8 +579,12 @@ const BalanceCardAccess = () => {
 
   const pathHint = {
     hub: hasSavedWallets
-      ? 'Unlock with passkey or password, or start another path.'
-      : 'Create with passkey (password manager or this device; optional password / 2FA).',
+      ? (passkeyBlock
+        ? 'Unlock with a password. Passkeys are not available on this address.'
+        : 'Unlock with a passkey or a password.')
+      : (passkeyBlock
+        ? 'Create a wallet and set a password. Passkeys are not available on this address.'
+        : 'Create a wallet, then choose a passkey or a password.'),
     login: selectedRequire2fa
       ? '2FA: enter password, then confirm with passkey.'
       : selectedHasPasskey
@@ -1003,8 +1015,8 @@ const BalanceCardAccess = () => {
                   <div className="login-modal-step__body">
                     <div className="login-modal-step__title">Name, passkey &amp; password</div>
                     <p className="bca-hint" style={{ marginTop: 0 }}>
-                      Choose how you’ll unlock next time. The passkey is registered{' '}
-                      <strong>once</strong> at the end — after you write down your seed.
+                      Choose how you’ll unlock next time. A passkey, when this address allows it,
+                      is registered once after you write down the seed.
                     </p>
                     <div className="bca-field mb-3">
                       <label className="bca-label" htmlFor="bca-wname">Wallet name</label>
@@ -1019,7 +1031,7 @@ const BalanceCardAccess = () => {
                         autoFocus={!walletName}
                       />
                     </div>
-                    {passkeysSupported && (
+                    {passkeysSupported ? (
                       <>
                         <label className="login-checkbox-label mb-2">
                           <input
@@ -1029,7 +1041,15 @@ const BalanceCardAccess = () => {
                           />
                           Enable passkey unlock
                         </label>
-                        {enablePasskeyOnSave && (
+                        {passkeyBlock ? (
+                          <p className="bca-hint mb-2">{passkeyBlock}</p>
+                        ) : null}
+                        {enablePasskeyOnSave && passkeyLoopback && platformAuthAvailable && (
+                          <p className="bca-hint mb-2">
+                            This address uses the device authenticator. Password managers reject http://localhost.
+                          </p>
+                        )}
+                        {enablePasskeyOnSave && !passkeyLoopback && (
                           <label className="login-checkbox-label mb-2">
                             <input
                               type="checkbox"
@@ -1037,7 +1057,7 @@ const BalanceCardAccess = () => {
                               onChange={(e) => setPreferFingerprint(e.target.checked)}
                               disabled={!platformAuthAvailable}
                             />
-                            Device-only biometrics (leave off for password manager)
+                            Device authenticator only
                           </label>
                         )}
                         <label className="login-checkbox-label mb-2">
@@ -1052,10 +1072,16 @@ const BalanceCardAccess = () => {
                           Optional 2FA: require password + passkey together
                         </label>
                       </>
-                    )}
+                    ) : null}
                     <PasswordField
                       id="bca-save-pw"
-                      label={require2fa ? 'Password (required for 2FA)' : 'Password (optional if passkey is on)'}
+                      label={
+                        require2fa
+                          ? 'Password (required for 2FA)'
+                          : enablePasskeyOnSave && passkeysSupported
+                            ? 'Password (optional if passkey is on)'
+                            : 'Password'
+                      }
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Strong password"
@@ -1100,11 +1126,9 @@ const BalanceCardAccess = () => {
                   <div className="login-modal-step__badge">3</div>
                   <div className="login-modal-step__body">
                     <div className="login-modal-step__title">Write down your seed phrase</div>
-                    <div className="rounded-xl bg-amber-950/60 border border-amber-900/70 px-4 py-3 text-sm text-amber-300 mb-3">
-                      <strong>Critical:</strong> Write your seed phrase offline and store it safely.
-                      Anyone with these words can take your funds. Never share them. Confirm you have
-                      written them down before closing this screen.
-                    </div>
+                    <p className="bca-hint mb-3">
+                      Write the seed on paper and keep it offline. Anyone with these words can move the funds.
+                    </p>
                     {walletName && (
                       <p className="text-xs text-zinc-400 mb-2">
                         Wallet name: <span className="font-mono text-emerald-400">{walletName}</span>

@@ -1,6 +1,5 @@
 @import "tailwindcss";
 
-/* Subtle tropical foliage — page backdrop only (cards stay opaque) */
 html {
   min-height: 100%;
   background-color: #0a0a0b;
@@ -8,12 +7,13 @@ html {
 
 body {
   min-height: 100vh;
-  background-color: transparent;
-  color: #f4f4f5;
+  background-color: #0a0a0b;
+  color: #f4f1ea;
   position: relative;
   isolation: isolate;
 }
 
+/* Faded tropical foliage. Cards and the left panel stay solid on top. */
 body::before {
   content: '';
   position: fixed;

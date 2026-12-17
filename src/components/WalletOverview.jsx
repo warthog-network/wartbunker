@@ -7,7 +7,6 @@ import SpendableBalanceDisplay from './SpendableBalanceDisplay.jsx';
 import ConfirmDialog from './ConfirmDialog';
 import AddressQrModal from './AddressQrModal';
 import BalanceCardAccess from './BalanceCardAccess';
-import DexPage from './DexPage';
 import { isValidAssetHash } from '../utils/warthogFormat';
 import AssetMark, { AssetTitle } from './AssetMark.jsx';
 import { AssetCardWithChart } from './AssetPage.jsx';
@@ -19,7 +18,7 @@ import {
   getSmartNonce,
 } from '../utils/cancelLimitOrder.js';
 
-const WalletOverview = ({ onLogout }) => {
+const WalletOverview = ({ passkeyMissing = false, passkeyNote = '', onManagePasskey }) => {
   const {
     formatBalance,
     limitOrderBuyClasses,
@@ -87,7 +86,6 @@ const WalletOverview = ({ onLogout }) => {
   const [cancelConfirm, setCancelConfirm] = useState(null);
   const [cancelSpeedUp, setCancelSpeedUp] = useState(false);
   const [showAddressQr, setShowAddressQr] = useState(false);
-  const [homeTradeExpanded, setHomeTradeExpanded] = useState(true);
   const [openAssetCharts, setOpenAssetCharts] = useState(() => {
     try {
       const raw = localStorage.getItem('warthogAssetCharts');
@@ -237,8 +235,12 @@ const WalletOverview = ({ onLogout }) => {
     try {
       const api = await createWarthogApi(selectedNode);
       const res = await api.getOpenOrders(wallet.address);
-      const ordersData = res.success
-        ? { code: 0, data: res.data }
+      // 122 is "Address not found": the account has no chain record, so there are no orders.
+      const missingAccount = !res.success && (
+        res.code === 122 || /address not found/i.test(String(res.error || ''))
+      );
+      const ordersData = res.success || missingAccount
+        ? { code: 0, data: res.success ? res.data : [] }
         : { code: res.code, error: res.error };
       const enriched = await enrichOpenOrders(ordersData);
       setOpenOrders(enriched);
@@ -499,49 +501,29 @@ const WalletOverview = ({ onLogout }) => {
 
   const balanceLoading = balance === null;
 
-  const scrollToHomeSwap = () => {
-    setHomeTradeExpanded(true);
-    requestAnimationFrame(() => {
-      const el = document.getElementById('home-swap');
-      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
-  };
-
-  // Guest / no session: same Home card shell, guided access only (no empty balance)
+  // Guest / no session: full-viewport access stage (no empty balance)
   if (!wallet) {
     return (
-      <section className="!p-0 !bg-transparent !border-0 !shadow-none !mb-0">
-        <div className="space-y-3">
-          <div className="relative overflow-hidden rounded-2xl border border-zinc-700 bg-gradient-to-br from-zinc-800/90 via-zinc-900 to-zinc-950 min-w-0">
-            <div className="absolute -top-10 -right-10 w-40 h-40 rounded-full bg-zinc-500/10 blur-3xl pointer-events-none" />
-            <div className="absolute bottom-0 left-0 w-28 h-28 rounded-full bg-zinc-600/8 blur-2xl pointer-events-none" />
-            <div className="relative px-3 py-3.5 sm:px-4 sm:py-4 min-w-0">
-              <BalanceCardAccess />
-            </div>
-          </div>
-        </div>
+      <section className="guest-stage">
+        <BalanceCardAccess />
       </section>
     );
   }
 
   return (
-    <section className="!p-0 !bg-transparent !border-0 !shadow-none !mb-0">
-      <div className="space-y-3">
-        {/* Balance card — floats on its own */}
-        <div className="relative overflow-hidden rounded-2xl border border-zinc-700 bg-gradient-to-br from-zinc-800/90 via-zinc-900 to-zinc-950 min-w-0">
-          <div className="absolute -top-10 -right-10 w-40 h-40 rounded-full bg-zinc-500/10 blur-3xl pointer-events-none" />
-          <div className="absolute bottom-0 left-0 w-28 h-28 rounded-full bg-zinc-600/8 blur-2xl pointer-events-none" />
-
-          <div className="relative px-3 py-3.5 sm:px-4 sm:py-4 min-w-0">
+    <>
+    <section className="home-board">
+      <div className="home-board__primary">
+        <div className="instrument-card">
             <div className="flex items-center justify-between gap-2 mb-3 min-w-0">
               <div className="min-w-0 flex items-center gap-2">
                 {currentWalletName ? (
                   <span className="text-[10px] text-zinc-400 truncate">
                     <span className="text-zinc-500">Wallet</span>{' '}
-                    <span className="font-mono text-[#FDB913]">{currentWalletName}</span>
+                    <span className="font-mono text-zinc-200">{currentWalletName}</span>
                   </span>
                 ) : (
-                  <span className="text-[10px] uppercase tracking-[0.14em] text-zinc-400 font-semibold">Balance</span>
+                  <span className="text-[10px] tracking-wide text-zinc-400 font-medium">Balance</span>
                 )}
               </div>
               <button
@@ -549,7 +531,7 @@ const WalletOverview = ({ onLogout }) => {
                 className="refresh-balance-btn flex flex-shrink-0 items-center gap-1 px-2 py-1 text-[10px] font-medium text-zinc-300 bg-zinc-700/70 hover:bg-zinc-600 border border-zinc-500/60 rounded-lg transition-colors !m-0"
                 title="Refresh balance"
               >
-                <span className="text-[#FDB913] text-[11px] leading-none">⟳</span>
+                <span className="text-zinc-400 text-[11px] leading-none">⟳</span>
                 Refresh
               </button>
             </div>
@@ -564,7 +546,7 @@ const WalletOverview = ({ onLogout }) => {
                   total={balance}
                   unit="WART"
                   layout="hero"
-                  unitClassName="text-sm font-medium text-[#FDB913]"
+                  unitClassName="text-sm font-medium text-[#c6a15a]"
                 />
               )}
             </div>
@@ -580,62 +562,37 @@ const WalletOverview = ({ onLogout }) => {
               <button
                 type="button"
                 onClick={() => setCurrentTab('send')}
-                className="flex-shrink-0 py-3 px-5 wallet-action-btn !m-0 font-semibold whitespace-nowrap"
+                className="btn-primary flex-shrink-0 py-3 px-5 font-semibold whitespace-nowrap"
               >
                 Send
               </button>
               <button
                 type="button"
                 onClick={() => setShowAddressQr(true)}
-                className="flex-shrink-0 py-3 px-5 wallet-action-btn !m-0 font-semibold whitespace-nowrap"
+                className="btn-secondary flex-shrink-0 py-3 px-5 font-semibold whitespace-nowrap"
                 title="Show receive address QR"
               >
                 Receive
               </button>
             </div>
-          </div>
+            {(passkeyMissing || passkeyNote) && (
+              <button type="button" className="passkey-quiet" onClick={onManagePasskey}>
+                {passkeyNote || 'No passkey on this wallet. Add one in Account.'}
+              </button>
+            )}
         </div>
+      </div>
 
-        {/* Trade / swap — transparent shell so leafy page bg shows through the glass card */}
-        {isTestnetNode(selectedNode) && (
-          <details
-            id="home-swap"
-            className="group/trade bg-transparent border-0 rounded-2xl overflow-visible min-w-0"
-            open={homeTradeExpanded}
-            onToggle={(e) => {
-              const next = e.currentTarget.open;
-              if (next !== homeTradeExpanded) setHomeTradeExpanded(next);
-            }}
-          >
-            <summary className="cursor-pointer list-none flex items-center justify-between gap-3 px-3 py-2.5 sm:px-1 select-none mb-1">
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="group-open/trade:rotate-90 inline-block transition text-zinc-500 text-[10px] flex-shrink-0">
-                  ▶
-                </span>
-                <div className="min-w-0">
-                  <div className="text-[10px] uppercase tracking-[0.14em] text-zinc-300 font-semibold">Trade</div>
-                  <p className="text-[11px] text-zinc-500 mt-0.5">Market, limit &amp; pool</p>
-                </div>
-              </div>
-              <span className="text-[10px] text-zinc-500 flex-shrink-0 hidden sm:inline">
-                {homeTradeExpanded ? 'Hide' : 'Show'}
-              </span>
-            </summary>
-            <div className="min-w-0">
-              <DexPage selectedNode={selectedNode} wallet={wallet} embedded />
-            </div>
-          </details>
-        )}
-
-        {/* Your Assets — neutral shell (no yellow trim); blue title accent */}
+      <div className="home-board__secondary">
+        {/* Your Assets */}
         <details className="group bg-zinc-950 border border-zinc-700 rounded-2xl overflow-hidden" open>
           <summary className="cursor-pointer list-none flex items-center justify-between gap-3 px-4 py-3 bg-zinc-900/80 border-b border-zinc-700 hover:bg-zinc-900 transition-colors select-none">
             <div className="flex items-center gap-2 min-w-0">
               <span className="group-open:rotate-90 inline-block transition text-zinc-500 text-[10px] flex-shrink-0">
                 ▶
               </span>
-              <span className="text-xs font-semibold uppercase tracking-[0.12em] text-blue-400">
-                Your Assets
+              <span className="text-sm font-medium tracking-normal text-zinc-200">
+                Assets
               </span>
               {orderedAssets.length > 0 && (
                 <span className="text-[10px] px-2 py-0.5 bg-blue-500/10 text-blue-300 rounded-full font-mono border border-blue-500/20">
@@ -644,6 +601,15 @@ const WalletOverview = ({ onLogout }) => {
               )}
             </div>
             <div className="flex items-center gap-2 flex-shrink-0" onClick={(e) => e.stopPropagation()}>
+              {isTestnetNode(selectedNode) && (
+                <button
+                  type="button"
+                  className="compact-btn !mx-0 !my-0 !px-3 !py-1"
+                  onClick={() => setCurrentTab('assets')}
+                >
+                  Catalog
+                </button>
+              )}
               {orderedAssets.length > 0 && (
                 <button
                   type="button"
@@ -864,10 +830,10 @@ const WalletOverview = ({ onLogout }) => {
               <span className="group-open:rotate-90 inline-block transition text-zinc-500 text-[10px] flex-shrink-0">
                 ▶
               </span>
-              <span className="text-xs font-semibold uppercase tracking-[0.12em] text-purple-400">
-                Open Limit Orders
+              <span className="text-sm font-medium tracking-normal text-zinc-200">
+                Open orders
               </span>
-              {openOrders?.code === 0 && Array.isArray(openOrders.data) && (
+              {openOrders?.code === 0 && Array.isArray(openOrders.data) && openOrders.data.length > 0 && (
                 <span className="text-[10px] px-2 py-0.5 bg-purple-500/15 text-purple-300 rounded-full font-mono border border-purple-500/20">
                   {openOrders.data.length} asset{openOrders.data.length !== 1 ? 's' : ''}
                 </span>
@@ -1054,7 +1020,7 @@ const WalletOverview = ({ onLogout }) => {
                   <div className="bg-red-950/40 border border-red-900 rounded-xl p-4 text-center">
                     <p className="text-red-400 text-sm font-medium">Failed to load open orders</p>
                     <p className="text-xs text-red-400/70 mt-0.5">
-                      API responded with code {openOrders.code}
+                      {openOrders.error || 'The node did not return open orders.'}
                     </p>
                   </div>
                 )}
@@ -1085,8 +1051,8 @@ const WalletOverview = ({ onLogout }) => {
                 <span className="group-open:rotate-90 inline-block transition text-zinc-500 text-[10px] flex-shrink-0">
                   ▶
                 </span>
-                <span className={`text-xs font-semibold uppercase tracking-[0.12em] ${liquidityPoolClasses.text}`}>
-                  My Liquidity Positions
+                <span className="text-sm font-medium tracking-normal text-zinc-200">
+                  Liquidity
                 </span>
                 {overviewLiquidityPositions && (
                   <span className={`text-[10px] px-2 py-0.5 rounded-full font-mono border ${liquidityPoolClasses.bgMuted} ${liquidityPoolClasses.text} ${liquidityPoolClasses.borderMuted}`}>
@@ -1184,11 +1150,11 @@ const WalletOverview = ({ onLogout }) => {
                                 hash: position.hash,
                                 name: position.name,
                               });
-                              scrollToHomeSwap();
+                              setCurrentTab('dex');
                             }}
                             className="compact-btn hover:!text-[#E79300] !mx-0 !my-0 !px-3 !py-1"
                           >
-                            Trade on Home
+                            Open in Trade
                           </button>
                         </div>
                       </div>
@@ -1207,17 +1173,6 @@ const WalletOverview = ({ onLogout }) => {
           </details>
         )}
 
-      </div>
-
-      <div className="mt-6 pt-1 flex items-center justify-between gap-3">
-        <button
-          type="button"
-          onClick={onLogout}
-          className="compact-btn hover:!text-red-300 !text-zinc-400 !border-zinc-600 !mx-0 !my-0 !px-3 !py-1"
-        >
-          Logout
-        </button>
-        <span className="text-[10px] text-zinc-500">Streamlined home · balance + swap</span>
       </div>
 
       <ConfirmDialog
@@ -1267,6 +1222,7 @@ const WalletOverview = ({ onLogout }) => {
         }}
       />
     </section>
+    </>
   );
 };
 

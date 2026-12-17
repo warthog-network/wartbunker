@@ -139,7 +139,7 @@ const GatedPage = () => {
 
         {!isSigningUnlocked && currentWalletName && (
           <div className="mt-2 text-[11px] text-emerald-400/80">
-            Wallet is locked. Use the <span className="font-semibold">Unlock</span> button in the top bar and enter the password for &quot;{currentWalletName}&quot; to enable signing.
+            Wallet is locked. Open Account and unlock &quot;{currentWalletName}&quot; to enable signing.
           </div>
         )}
 
