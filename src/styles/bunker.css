@@ -1298,3 +1298,16 @@
   border-color: #fff !important;
   box-shadow: none !important;
 }
+
+/* History type chips match the Tools picker: 8px corners, orange outline when selected. */
+.history-filter-btn.compact-btn {
+  border-radius: 0.5rem !important;
+}
+
+.history-filter-btn.compact-btn.compact-btn--active,
+.history-filter-btn.compact-btn.compact-btn--active:hover:not(:disabled) {
+  border-radius: 0.5rem !important;
+  background: rgba(231, 147, 0, 0.12) !important;
+  color: #E79300 !important;
+  border-color: rgba(231, 147, 0, 0.6) !important;
+}

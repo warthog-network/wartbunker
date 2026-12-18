@@ -536,7 +536,7 @@ const TransactionHistory = ({ address, node, onCountsUpdate, blockCounts, refres
               </div>
             </div>
             <span
-              className="compact-btn compact-btn--active !mx-0 !my-0 !px-3 !py-1 flex-shrink-0 pointer-events-none"
+              className="history-filter-btn compact-btn compact-btn--active !mx-0 !my-0 !px-3 !py-1 flex-shrink-0 pointer-events-none"
               aria-hidden="true"
             >
               {filterLabel}
@@ -554,7 +554,7 @@ const TransactionHistory = ({ address, node, onCountsUpdate, blockCounts, refres
                   type="button"
                   role="tab"
                   aria-selected={historyFilter === f.id}
-                  className={`compact-btn !mx-0 !my-0 !px-3 !py-1${historyFilter === f.id ? ' compact-btn--active' : ''}`}
+                  className={`history-filter-btn compact-btn hover:!text-[#E79300] !mx-0 !my-0 !px-3 !py-1${historyFilter === f.id ? ' compact-btn--active' : ''}`}
                   onClick={() => handleFilterChange(f.id)}
                 >
                   {f.label}

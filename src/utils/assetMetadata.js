@@ -17,7 +17,11 @@ export function normalizeAssetMetaHash(hash) {
 export function assetLogoCandidates(hash) {
   const h = normalizeAssetMetaHash(hash);
   if (!h) return [];
-  return [`${METADATA_BASE}/assets/${h}/logo.png`, `${METADATA_BASE}/assets/${h}/image.png`];
+  const remote = [`${METADATA_BASE}/assets/${h}/logo.png`, `${METADATA_BASE}/assets/${h}/image.png`];
+  const local = [`/asset-meta/${h}/logo.png`, `/asset-meta/${h}/image.png`];
+  // Native WART has no logo on the metadata host. The bundled hog mark is the one to show.
+  if (h === ZERO_ASSET_HASH) return [`/asset-meta/${h}/image.png`, ...remote];
+  return [...remote, ...local];
 }
 
 function infoUrl(hash) {
